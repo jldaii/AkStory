@@ -1,0 +1,19 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+
+apply from: rootProject.file('gradle/feature.gradle')
+
+android {
+    buildFeatures.viewBinding = true
+    namespace = 'com.jldaii.akstory.feature.dashboard'
+}
+
+dependencies {
+    implementation project(':customView')
+    implementation libs.androidx.appcompat
+    implementation libs.compose.viewbinding
+}

@@ -1,0 +1,31 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+
+apply from: rootProject.file('gradle/android.gradle')
+apply from: rootProject.file('gradle/hilt.gradle')
+
+android {
+    namespace = 'com.jldaii.akstory.data'
+    buildFeatures.buildConfig = true
+    defaultConfig {
+        def endpoint = providers.gradleProperty('AKSTORY_BASE_URL').orElse('').get().trim()
+        if (endpoint && !(endpoint ==~ /https:\/\/[a-zA-Z0-9.-]+(:[0-9]+)?(\/[a-zA-Z0-9._~-]+)*\//)) {
+            throw new GradleException('AKSTORY_BASE_URL must be an HTTPS base URL ending in /')
+        }
+        buildConfigField 'String', 'CATALOG_BASE_URL', '"' + endpoint + '"'
+    }
+}
+
+dependencies {
+    implementation project(':core:common')
+    implementation project(':core:database')
+    implementation project(':core:datastore')
+    implementation project(':core:network')
+    implementation project(':domain')
+    implementation libs.coroutines.android
+    testImplementation libs.coroutines.test
+}

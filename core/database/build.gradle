@@ -1,0 +1,26 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
+}
+
+apply from: rootProject.file('gradle/android.gradle')
+
+android {
+    namespace = 'com.jldaii.akstory.core.database'
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
+}
+
+dependencies {
+    api libs.room.runtime
+    api libs.paging.common
+    implementation libs.room.paging
+    implementation libs.sqlite
+    implementation libs.coroutines.android
+    ksp libs.room.compiler
+    androidTestImplementation libs.bundles.android.test
+    androidTestImplementation libs.coroutines.test
+}

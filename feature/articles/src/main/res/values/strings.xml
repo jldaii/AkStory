@@ -1,0 +1,15 @@
+<resources>
+    <string name="read_title">Explore</string>
+    <string name="read_latest">Latest</string>
+    <string name="read_saved">Saved</string>
+    <string name="read_refresh">Refresh articles</string>
+    <string name="read_error">Refresh failed. Showing available articles.</string>
+    <string name="read_failed">Unable to load articles</string>
+    <string name="read_empty">Tap the heart to save articles here.</string>
+    <string name="read_retry">Retry</string>
+    <string name="read_source">WanAndroid</string>
+    <string name="read_no_browser">No browser available</string>
+    <string name="read_end">You’re all caught up</string>
+    <string name="read_append_failed">Unable to load the next page</string>
+    <string name="read_loading">Loading more articles…</string>
+</resources>

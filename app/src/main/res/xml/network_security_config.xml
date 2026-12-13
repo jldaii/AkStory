@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- 较旧系统缺少 ISRG 根证书，仅为列出的三个天气服务域名补充，保留系统信任库。 -->
+    <domain-config>
+        <domain includeSubdomains="false">api.open-meteo.com</domain>
+        <domain includeSubdomains="false">geocoding-api.open-meteo.com</domain>
+        <domain includeSubdomains="false">air-quality-api.open-meteo.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_roots" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

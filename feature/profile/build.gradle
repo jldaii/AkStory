@@ -1,0 +1,32 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+
+apply from: rootProject.file('gradle/feature.gradle')
+
+android {
+    namespace = 'com.jldaii.akstory.feature.profile'
+    buildFeatures.buildConfig = true
+    defaultConfig {
+        // 说明页只引用版本目录中的声明值，升级依赖时无需手工更新文案。
+        def spec = [
+            KOTLIN: libs.versions.kotlin.get(), AGP: libs.versions.agp.get(), GRADLE: gradle.gradleVersion,
+            KSP: libs.versions.ksp.get(), COMPOSE_BOM: libs.compose.bom.get().version,
+            NAVIGATION: libs.versions.navigation.get(), LIFECYCLE: libs.versions.lifecycle.get(),
+            HILT: libs.versions.hilt.get(), COROUTINES: libs.versions.coroutines.get(),
+            ROOM: libs.versions.room.get(), DATASTORE: libs.datastore.get().version,
+            PAGING: libs.versions.paging.get(), RETROFIT: libs.versions.retrofit.get(),
+            OKHTTP: libs.versions.okhttp.get(), COIL: libs.versions.coil.get(),
+            JSON: libs.serialization.json.get().version, WORK: libs.work.get().version,
+            SUNCALC: libs.suncalc.get().version,
+        ]
+        spec.each { key, value -> buildConfigField 'String', "LIB_${key}", '"' + value + '"' }
+    }
+}
+
+dependencies {
+    implementation libs.androidx.appcompat
+}

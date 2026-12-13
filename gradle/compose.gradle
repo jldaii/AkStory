@@ -1,0 +1,8 @@
+android.buildFeatures.compose = true
+
+dependencies {
+    implementation platform(libs.compose.bom)
+    implementation libs.bundles.compose
+    implementation libs.compose.preview
+    debugImplementation libs.compose.tooling
+}

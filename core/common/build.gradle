@@ -1,0 +1,9 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+}
+
+apply from: rootProject.file('gradle/jvm.gradle')
+
+dependencies {
+    api libs.coroutines.core
+}

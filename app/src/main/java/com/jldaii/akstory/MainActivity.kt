@@ -1,142 +1,53 @@
 package com.jldaii.akstory
 
-import android.Manifest
-import android.content.pm.PackageManager
 import android.os.Bundle
-import android.view.View
-import android.widget.FrameLayout
-import android.widget.RelativeLayout
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.Toolbar
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
-import androidx.core.view.marginBottom
-import androidx.core.view.marginLeft
-import androidx.core.view.marginRight
-import androidx.drawerlayout.widget.DrawerLayout
-import androidx.fragment.app.Fragment
-import com.google.android.material.bottomnavigation.BottomNavigationView
-import com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED
-import com.jldaii.akstory.helper.*
+import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.jldaii.akstory.core.designsystem.AkTheme
+import com.jldaii.akstory.core.designsystem.isDark
+import com.jldaii.akstory.core.model.ThemeMode
+import com.jldaii.akstory.domain.SettingsRepository
+import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
 
+/** 应用外壳只订阅全局外观，语言配置由 AppCompat 与系统共同管理。 */
+@HiltViewModel
+class AppViewModel @Inject constructor(settings: SettingsRepository) : ViewModel() {
+    /** 跨 Activity 重建共享已加载的主题，避免语言切换时短暂重置。 */
+    val theme = settings.theme.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
+}
 
+/** 单 Activity 容器，AppCompat 同时为旧版 Android 提供应用级语言覆盖。 */
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    /** 主题观察与导航目的地解耦，切换标签页不重新订阅存储。 */
+    private val model by viewModels<AppViewModel>()
 
-    val llContent by lazy {
-        findViewById<FrameLayout>(R.id.container)
-    }
-    val rvMain by lazy {
-        findViewById<RelativeLayout>(R.id.rv_main)
-    }
-
-    val mBottomNavigationView by lazy {
-        findViewById<BottomNavigationView>(R.id.bottom_navigation_bar)
-    }
-
-    val toolbar by lazy {
-        findViewById<Toolbar>(R.id.toolbar)
-    }
-
-    //    val navView by lazy {
-//        findViewById<NavigationView>(R.id.nav_view)
-//    }
-    val mDrawerLayout by lazy {
-        findViewById<DrawerLayout>(R.id.drawer_layout)
-    }
-
-    private var navPosition: BottomNavigationPosition = BottomNavigationPosition.HOME
-
-
+    /** 在主题变化时更新系统栏图标对比度，导航栈交给 Compose 保存和恢复。 */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-        initViews()
-        initBottomNavView()
-        initPermission()
-
-    }
-
-    private fun initViews() {
-        setSupportActionBar(toolbar)
-//        toolbar.visibility = View.GONE
-        //取消toolbar的标题
-//        supportActionBar?.setDisplayShowTitleEnabled(false)
-
-        initRvMain()
-
-    }
-
-    private fun initRvMain() {
-        val LayoutParams = RelativeLayout.LayoutParams(
-            RelativeLayout.LayoutParams.WRAP_CONTENT,
-            RelativeLayout.LayoutParams.WRAP_CONTENT,
-        )
-        if (toolbar.visibility == View.GONE) {
-            LayoutParams.setMargins(rvMain.marginLeft, 0, rvMain.marginRight, rvMain.marginBottom)
-        } else {
-            LayoutParams.setMargins(
-                rvMain.marginLeft,
-                android.R.attr.actionBarSize,
-                rvMain.marginRight,
-                rvMain.marginBottom
-            )
-        }
-    }
-
-    private fun initBottomNavView() {
-        mBottomNavigationView.apply {
-            menu.getItem(navPosition.position)
-            setOnItemSelectedListener { item ->
-                navPosition = findNavigationPositionById(item.itemId)
-                switchFragment(navPosition)
+        enableEdgeToEdge()
+        setContent {
+            val mode by model.theme.collectAsStateWithLifecycle()
+            val dark = mode.isDark()
+            AkTheme(dark) {
+                AkNavigation { weather ->
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark && !weather
+                        isAppearanceLightNavigationBars = !dark && !weather
+                    }
+                }
             }
-            labelVisibilityMode = LABEL_VISIBILITY_LABELED
         }
-
-    }
-
-    private fun initPermission() {
-        val permissionList: MutableList<String> = ArrayList()
-
-        if (ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) !== PackageManager.PERMISSION_GRANTED
-        ) {
-            permissionList.add(Manifest.permission.ACCESS_FINE_LOCATION)
-        }
-        if (ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.READ_PHONE_STATE
-            ) !== PackageManager.PERMISSION_GRANTED
-        ) {
-            permissionList.add(Manifest.permission.READ_PHONE_STATE)
-        }
-        if (ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.WRITE_EXTERNAL_STORAGE
-            ) !== PackageManager.PERMISSION_GRANTED
-        ) {
-            permissionList.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-        }
-        if (!permissionList.isEmpty()) {
-            val permissions = permissionList.toTypedArray()
-            ActivityCompat.requestPermissions(this, permissions, 1)
-        } else {
-            finish()
-        }
-    }
-
-
-    // 切换fragment
-    private fun switchFragment(navPosition: BottomNavigationPosition): Boolean {
-        return findFragment(navPosition).let {
-            supportFragmentManager.switchFragment(it, navPosition.getTag()) // Extension function
-        }
-    }
-
-    private fun findFragment(position: BottomNavigationPosition): Fragment {
-        return supportFragmentManager.findFragmentByTag(position.getTag())
-            ?: position.createFragment()
     }
 }

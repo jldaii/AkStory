@@ -1,0 +1,7 @@
+<resources>
+    <string name="ak_back">返回</string>
+    <string name="ak_save">收藏</string>
+    <string name="ak_unsave">取消收藏</string>
+    <string name="ak_write_error">更改未能保存</string>
+    <string name="ak_ok">知道了</string>
+</resources>

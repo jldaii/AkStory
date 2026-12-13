@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Android 14 起系统已包含两个根证书，遵循平台更新。 -->
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

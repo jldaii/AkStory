@@ -1,0 +1,21 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+
+apply from: rootProject.file('gradle/android.gradle')
+apply from: rootProject.file('gradle/hilt.gradle')
+
+android {
+    namespace = 'com.jldaii.akstory.sync'
+}
+
+dependencies {
+    implementation project(':domain')
+    implementation project(':core:common')
+    implementation libs.work
+    implementation libs.androidx.hilt.work
+    implementation libs.coroutines.android
+    ksp libs.androidx.hilt.compiler
+}

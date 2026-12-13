@@ -1,0 +1,17 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.compose)
+}
+
+apply from: rootProject.file('gradle/android.gradle')
+apply from: rootProject.file('gradle/compose.gradle')
+
+android {
+    namespace = 'com.jldaii.akstory.core.designsystem'
+}
+
+dependencies {
+    implementation project(':core:model')
+    implementation libs.coil.compose
+    implementation libs.coil.network
+}

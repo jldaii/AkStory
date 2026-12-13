@@ -1,0 +1,12 @@
+<resources>
+    <string name="home_title">View lab</string>
+    <string name="home_search">Search demos and descriptions</string>
+    <string name="home_clear">Clear search</string>
+    <string name="home_all">All demos</string>
+    <string name="home_saved">Saved</string>
+    <string name="home_empty">No matching demos</string>
+    <string name="home_no_saved">Tap the heart on a demo to save it.</string>
+    <string name="home_failed">Could not load the gallery</string>
+    <string name="home_retry">Retry</string>
+    <string name="home_motion">Motion lab</string>
+</resources>

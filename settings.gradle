@@ -1,18 +1,33 @@
 pluginManagement {
     repositories {
-        gradlePluginPortal()
-        google()
+        google {
+            content {
+                includeGroupByRegex 'com[.]android.*'
+                includeGroupByRegex 'com[.]google.*'
+                includeGroupByRegex 'androidx[.].*'
+            }
+        }
         mavenCentral()
+        gradlePluginPortal()
     }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google()
+        google {
+            content {
+                includeGroupByRegex 'com[.]android.*'
+                includeGroupByRegex 'com[.]google.*'
+                includeGroupByRegex 'androidx[.].*'
+            }
+        }
         mavenCentral()
     }
 }
 rootProject.name = "AkStory"
-include ':app'
-include ':corebase'
+include ':app', ':domain', ':data', ':sync'
+include ':core:common', ':core:model', ':core:architecture', ':core:designsystem'
+include ':core:network', ':core:database', ':core:datastore'
+include ':feature:home', ':feature:dashboard', ':feature:notifications', ':feature:profile'
 include ':customView'
+include ':feature:weather', ':feature:articles'

@@ -4,66 +4,46 @@ import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.graphics.withTranslation
 import com.custom.dp
 
 class CameraPageTurningView(context: Context?, attrs: AttributeSet?) : View(context, attrs) {
+    /** 按屏幕密度换算的头像边长。 */
     private val BITMAP_SIZE = 200f.dp
+
+    /** 应用相机变换前位图坐标系的起点偏移。 */
     private val BITMAP_PADDING = 100f.dp
 
+    /** 复用的抗锯齿画笔，避免每帧分配对象。 */
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    val bitmap = getAvatar(BITMAP_SIZE.toInt())
+
+    /** 根据显示尺寸预解码并复用的头像位图。 */
+    val bitmap = com.custom.getAvatar(resources, BITMAP_SIZE.toInt())
+
+    /** 将三维旋转投影到二维画布的相机。 */
     private val camera = Camera()
 
     init {
         camera.rotateX(30f)
-        // 控制投影距离
         camera.setLocation(0f, 0f, -3 * resources.displayMetrics.density)
-
     }
 
-    private val clipped = Path().apply {
-        addOval(
-            BITMAP_PADDING,
-            BITMAP_PADDING,
-            BITMAP_PADDING + BITMAP_SIZE,
-            BITMAP_PADDING + BITMAP_SIZE,
-            Path.Direction.CCW
-        )
-    }
-
-
+    /** 以水平线为界绘制未折叠部分和折叠投影部分。 */
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
-        // 上半部分
-        canvas.save()
-        canvas.translate((BITMAP_PADDING + BITMAP_SIZE / 2), (BITMAP_PADDING + BITMAP_SIZE / 2))
+        canvas.withTranslation(BITMAP_PADDING + BITMAP_SIZE / 2, BITMAP_PADDING + BITMAP_SIZE / 2) {
 
-        canvas.clipRect(-BITMAP_SIZE / 2, -BITMAP_SIZE / 2, BITMAP_SIZE / 2, 0f)
-        canvas.translate(-(BITMAP_PADDING + BITMAP_SIZE / 2), -(BITMAP_PADDING + BITMAP_SIZE / 2))
-        canvas.drawBitmap(bitmap, BITMAP_PADDING, BITMAP_PADDING, paint)
-        canvas.restore()
+            canvas.clipRect(-BITMAP_SIZE / 2, -BITMAP_SIZE / 2, BITMAP_SIZE / 2, 0f)
+            canvas.translate(-(BITMAP_PADDING + BITMAP_SIZE / 2), -(BITMAP_PADDING + BITMAP_SIZE / 2))
+            canvas.drawBitmap(bitmap, BITMAP_PADDING, BITMAP_PADDING, paint)
+        }
 
-        // 下半部分
-        canvas.save()
-        canvas.translate((BITMAP_PADDING + BITMAP_SIZE / 2), (BITMAP_PADDING + BITMAP_SIZE / 2))
-        camera.applyToCanvas(canvas)
-        canvas.clipRect(-BITMAP_SIZE / 2, 0f, BITMAP_SIZE / 2, BITMAP_SIZE / 2)
-        canvas.translate(-(BITMAP_PADDING + BITMAP_SIZE / 2), -(BITMAP_PADDING + BITMAP_SIZE / 2))
-        canvas.drawBitmap(bitmap, BITMAP_PADDING, BITMAP_PADDING, paint)
-        canvas.restore()
-
+        canvas.withTranslation(BITMAP_PADDING + BITMAP_SIZE / 2, BITMAP_PADDING + BITMAP_SIZE / 2) {
+            camera.applyToCanvas(canvas)
+            canvas.clipRect(-BITMAP_SIZE / 2, 0f, BITMAP_SIZE / 2, BITMAP_SIZE / 2)
+            canvas.translate(-(BITMAP_PADDING + BITMAP_SIZE / 2), -(BITMAP_PADDING + BITMAP_SIZE / 2))
+            canvas.drawBitmap(bitmap, BITMAP_PADDING, BITMAP_PADDING, paint)
+        }
     }
-
-    fun getAvatar(winth: Int): Bitmap {
-        val options = BitmapFactory.Options()
-        options.inJustDecodeBounds = true
-        BitmapFactory.decodeResource(resources, R.drawable.avatar_rengwuxian, options)
-        options.inJustDecodeBounds = false
-        options.inDensity = options.outWidth
-        options.inTargetDensity = winth
-        return BitmapFactory.decodeResource(resources, R.drawable.avatar_rengwuxian, options)
-    }
-
-
 }

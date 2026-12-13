@@ -1,0 +1,14 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.serialization)
+}
+
+apply from: rootProject.file('gradle/jvm.gradle')
+
+dependencies {
+    api libs.retrofit
+    api libs.okhttp
+    api libs.serialization.json
+    implementation libs.retrofit.serialization
+    testImplementation libs.mockwebserver
+}

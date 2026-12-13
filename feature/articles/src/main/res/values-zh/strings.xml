@@ -1,0 +1,15 @@
+<resources>
+    <string name="read_title">发现好文</string>
+    <string name="read_latest">最新文章</string>
+    <string name="read_saved">我的收藏</string>
+    <string name="read_refresh">刷新文章</string>
+    <string name="read_error">刷新失败，已保留本地文章。</string>
+    <string name="read_failed">暂时无法获取文章</string>
+    <string name="read_empty">点按文章旁的爱心即可收藏。</string>
+    <string name="read_retry">重试</string>
+    <string name="read_source">玩 Android</string>
+    <string name="read_no_browser">没有可用的浏览器</string>
+    <string name="read_end">已到底了</string>
+    <string name="read_append_failed">下一页加载失败</string>
+    <string name="read_loading">正在加载更多文章…</string>
+</resources>

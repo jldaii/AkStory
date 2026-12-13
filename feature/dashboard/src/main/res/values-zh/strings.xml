@@ -1,0 +1,12 @@
+<resources>
+    <string name="lab_title">动效实验室</string>
+    <string name="lab_intro">选择动效，拖动进度条逐帧查看变化。</string>
+    <string name="lab_fold">翻页</string>
+    <string name="lab_move">位移</string>
+    <string name="lab_point">圆点</string>
+    <string name="lab_play">重新播放</string>
+    <string name="lab_pause">暂停</string>
+    <string name="lab_hint">你的名字</string>
+    <string name="lab_timeline">播放进度</string>
+    <string name="lab_details">演示详情</string>
+</resources>

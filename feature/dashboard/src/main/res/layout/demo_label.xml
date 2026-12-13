@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 嵌入 Compose 的小型 XML 组件，名称从当前语言资源中读取。 -->
+<com.custom.views.rwx.MaterialEditText xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/demo_name"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:hint="@string/lab_hint"
+    android:inputType="textPersonName"
+    android:imeOptions="actionDone"
+    android:maxLength="60"
+    android:maxLines="1"
+    android:minHeight="64dp"
+    android:importantForAutofill="no"
+    app:useFloatingLabel="true" />

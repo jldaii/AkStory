@@ -1,0 +1,15 @@
+<resources>
+    <string name="updates_title">更新动态</string>
+    <string name="updates_refresh">刷新图鉴</string>
+    <string name="updates_running">刷新中…</string>
+    <string name="updates_local">内置图鉴</string>
+    <string name="updates_cloud">在线图鉴</string>
+    <string name="updates_local_note">从安装包重新加载图鉴，保留已有收藏。</string>
+    <string name="updates_cloud_note">从服务器获取最新的演示说明和封面。</string>
+    <string name="updates_history">最近记录</string>
+    <string name="updates_empty">暂无更新记录</string>
+    <string name="updates_bundled">已加载内置图鉴</string>
+    <string name="updates_synced">图鉴已更新</string>
+    <string name="updates_unavailable">无法连接服务，已保留当前图鉴。</string>
+    <string name="updates_invalid">更新数据无效，已保留当前图鉴。</string>
+</resources>

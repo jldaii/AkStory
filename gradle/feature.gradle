@@ -1,0 +1,11 @@
+apply from: rootProject.file('gradle/android.gradle')
+apply from: rootProject.file('gradle/compose.gradle')
+apply from: rootProject.file('gradle/hilt.gradle')
+
+dependencies {
+    implementation project(':core:architecture')
+    implementation project(':core:designsystem')
+    implementation project(':domain')
+    implementation libs.androidx.hilt.compose
+    implementation libs.coroutines.android
+}

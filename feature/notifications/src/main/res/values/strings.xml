@@ -1,0 +1,15 @@
+<resources>
+    <string name="updates_title">Updates</string>
+    <string name="updates_refresh">Refresh gallery</string>
+    <string name="updates_running">Refreshing…</string>
+    <string name="updates_local">Built-in gallery</string>
+    <string name="updates_cloud">Online gallery</string>
+    <string name="updates_local_note">Refresh from this app. Your saved demos are kept.</string>
+    <string name="updates_cloud_note">Check the server for new descriptions and covers.</string>
+    <string name="updates_history">Recent activity</string>
+    <string name="updates_empty">No updates yet</string>
+    <string name="updates_bundled">Built-in gallery loaded</string>
+    <string name="updates_synced">Gallery updated</string>
+    <string name="updates_unavailable">Server unavailable. Kept the current gallery.</string>
+    <string name="updates_invalid">Invalid data. Kept the current gallery.</string>
+</resources>

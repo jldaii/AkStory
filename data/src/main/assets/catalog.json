@@ -1,0 +1,72 @@
+[
+  {
+    "id": "FLIP",
+    "titleEn": "Paper fold",
+    "titleZh": "折纸翻页",
+    "descriptionEn": "Adjust the fold to see two camera projections meet along a rotating crease.",
+    "descriptionZh": "拖动进度条，观察两次相机投影如何沿旋转的折痕拼合。"
+  },
+  {
+    "id": "ZOOM",
+    "titleEn": "Pinch to zoom",
+    "titleZh": "图片缩放",
+    "descriptionEn": "Double-tap or pinch to zoom. Drag the enlarged image to explore it.",
+    "descriptionZh": "双击或双指捏合缩放，放大后拖动查看图片细节。"
+  },
+  {
+    "id": "POINT",
+    "titleEn": "Moving point",
+    "titleZh": "点的轨迹",
+    "descriptionEn": "Move a point along a diagonal by interpolating both coordinates.",
+    "descriptionZh": "拖动进度条，同时改变横纵坐标，让圆点沿对角线移动。"
+  },
+  {
+    "id": "PROVINCE",
+    "titleEn": "Place names",
+    "titleZh": "省区轮播",
+    "descriptionEn": "Step through a sequence of place names using a discrete type evaluator.",
+    "descriptionZh": "使用离散估值器，按进度依次显示各省级行政区名称。"
+  },
+  {
+    "id": "GRID",
+    "titleEn": "Mesh pattern",
+    "titleZh": "网格纹理",
+    "descriptionEn": "See how a custom drawable repeats lines inside its bounds.",
+    "descriptionZh": "观察自定义 Drawable 如何在边界内重复绘制线条。"
+  },
+  {
+    "id": "LABEL",
+    "titleEn": "Floating label",
+    "titleZh": "浮动标签",
+    "descriptionEn": "Type in the field, then clear it to reverse the label animation.",
+    "descriptionZh": "在输入框内键入文字，再清空内容，观察标签的正向和反向动画。"
+  },
+  {
+    "id": "GAUGE",
+    "titleEn": "Dial",
+    "titleZh": "刻度仪表",
+    "descriptionEn": "A path effect distributes tick marks along an open arc.",
+    "descriptionZh": "观察路径效果如何沿开放的圆弧均匀排列刻度。"
+  },
+  {
+    "id": "PIE",
+    "titleEn": "Pie chart",
+    "titleZh": "扇形图表",
+    "descriptionEn": "Notice how one slice moves out along its center line.",
+    "descriptionZh": "观察一个扇区如何沿角平分线向外平移。"
+  },
+  {
+    "id": "BLEND",
+    "titleEn": "Layer blending",
+    "titleZh": "图层混合",
+    "descriptionEn": "The blue square is drawn second but sits behind the circle with DST_OVER.",
+    "descriptionZh": "使用 DST_OVER 混合模式，后绘制的蓝色方块位于圆形下方。"
+  },
+  {
+    "id": "SLIDE",
+    "titleEn": "Keyframes",
+    "titleZh": "关键帧位移",
+    "descriptionEn": "Scrub the timeline to see the image change direction at each keyframe.",
+    "descriptionZh": "拖动进度条，观察图片在各关键帧之间如何改变运动方向。"
+  }
+]

@@ -1,0 +1,12 @@
+<resources>
+    <string name="lab_title">Motion lab</string>
+    <string name="lab_intro">Choose an effect and scrub the timeline to explore each frame.</string>
+    <string name="lab_fold">Fold</string>
+    <string name="lab_move">Slide</string>
+    <string name="lab_point">Point</string>
+    <string name="lab_play">Replay</string>
+    <string name="lab_pause">Pause</string>
+    <string name="lab_hint">Your name</string>
+    <string name="lab_timeline">Timeline</string>
+    <string name="lab_details">Details</string>
+</resources>

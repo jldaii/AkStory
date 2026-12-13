@@ -1,0 +1,77 @@
+import groovy.xml.XmlSlurper
+
+// 仅检查业务项目间的直接依赖。外部库、测试工具与插件自行管理其传递依赖。
+def edges = [] as Set
+subprojects { module ->
+    def source = module.path
+    module.configurations.matching {
+        it.name in ['implementation', 'api', 'compileOnly', 'runtimeOnly']
+    }.all { configuration ->
+        configuration.dependencies.withType(ProjectDependency).all { target ->
+            edges.add([source, target.path])
+        }
+    }
+}
+
+// 功能模块依赖领域契约；基础设施不得反向引用页面和应用容器。
+def architecture = tasks.register('checkArchitecture') {
+    group = 'verification'
+    description = '检查 app、功能、领域和基础模块的依赖方向。'
+    doLast {
+        if (!edges) throw new GradleException("未读取到项目依赖，请检查验证配置")
+        edges.each { source, target ->
+            def allowed = source == ':app' ||
+                (source.startsWith(':feature:') && (target in [':domain', ':core:designsystem',
+                    ':core:architecture', ':core:model', ':core:common', ':customView'])) ||
+                (source == ':domain' && target in [':core:model', ':core:common']) ||
+                (source in [':data', ':sync'] && (target.startsWith(':core:') || target == ':domain')) ||
+                (source.startsWith(':core:') && target.startsWith(':core:'))
+            if (!allowed) throw new GradleException("模块依赖方向错误 $source -> $target")
+        }
+        logger.lifecycle("Verified ${edges.size()} project dependency edges")
+    }
+}
+
+// 同时校验两种语言的资源名、格式化参数和数组长度，防止新增页面遗漏翻译。
+def translated = fileTree(rootDir) {
+    include '**/src/main/res/values/strings.xml'
+    exclude '**/build/**', '**/.gradle/**'
+}
+def translations = tasks.register('checkTranslations') {
+    group = 'verification'
+    description = '检查英文和中文资源是否成对、格式化占位符与数组长度是否一致。'
+    inputs.files(translated)
+    doLast {
+        def signature = { File file ->
+            new XmlSlurper().parse(file).children().collectEntries { node ->
+                def key = node.name() + '/' + node.@name.text()
+                def format = { text -> (text =~ /%[0-9]+\$(?:\.[0-9]+)?[sdf]/).findAll().sort() }
+                if (node.name() == 'plurals') {
+                    // 英语有单复数，中文只需 other。各变体的参数必须与默认分支一致。
+                    def other = node.item.find { it.@quantity.text() == 'other' }
+                    if (other.isEmpty() || node.item.any { format(it.text()) != format(other.text()) }) {
+                        throw new GradleException("复数资源缺少默认值或参数不一致 $file $key")
+                    }
+                    return [(key): format(other.text())]
+                }
+                [(key): [format(node.text()), node.item.size()]]
+            }
+        }
+        translated.each { base ->
+            def zh = new File(base.parentFile.parentFile, 'values-zh/strings.xml')
+            if (!zh.exists() || signature(base) != signature(zh)) {
+                throw new GradleException("请核对中英文资源 $base 和 $zh")
+            }
+        }
+        logger.lifecycle("Verified ${translated.files.size()} bilingual resource pairs")
+    }
+}
+
+tasks.register('checkProject') {
+    group = 'verification'
+    dependsOn architecture, translations
+}
+
+project(':app').tasks.matching { it.name == 'check' }.configureEach {
+    dependsOn architecture, translations
+}

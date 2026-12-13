@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">AkStory</string>
+    <string name="tab_home">天气</string>
+    <string name="tab_lab">实验室</string>
+    <string name="tab_me">我的</string>
+    <string name="tab_read">阅读</string>
+</resources>

@@ -1,0 +1,15 @@
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+apply from: rootProject.file('gradle/android.gradle')
+
+android {
+    namespace = 'com.jldaii.akstory.core.architecture'
+}
+
+dependencies {
+    api project(':core:common')
+    api libs.lifecycle.viewmodel
+    implementation libs.coroutines.android
+}

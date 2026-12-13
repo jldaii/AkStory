@@ -1,0 +1,7 @@
+<resources>
+    <string name="ak_back">Go back</string>
+    <string name="ak_save">Save</string>
+    <string name="ak_unsave">Remove from saved</string>
+    <string name="ak_write_error">Could not save changes</string>
+    <string name="ak_ok">OK</string>
+</resources>
