@@ -112,6 +112,7 @@ private fun Reader(book: Book, state: ReaderState, model: ReaderViewModel, back:
     var character by rememberSaveable { mutableIntStateOf((-book.offset).coerceAtLeast(0)) }
     var ended by remember { mutableStateOf(book.progress == 100) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
+    var organizing by rememberSaveable { mutableStateOf(false) }
     var controls by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     var hit by remember { mutableStateOf<Hit?>(null) }
@@ -150,7 +151,7 @@ private fun Reader(book: Book, state: ReaderState, model: ReaderViewModel, back:
         save()
         back()
     }
-    BackHandler(panel == null) { if (controls) controls = false else leave() }
+    BackHandler(panel == null && !organizing) { if (controls) controls = false else leave() }
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { save() }
     LaunchedEffect(paged, anchor, character, ended) {
         if (paged) save() else snapshotFlow {
@@ -180,6 +181,9 @@ private fun Reader(book: Book, state: ReaderState, model: ReaderViewModel, back:
                         IconButton(::leave, Modifier.testTag("reader_back")) { Glyph(Symbol.BACK, stringResource(R.string.back)) }
                         Text(book.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        IconButton({ organizing = true }, Modifier.testTag("reader_move")) {
+                            FolderIcon(stringResource(R.string.move_to))
+                        }
                         IconButton({ panel = Panel.SEARCH }, Modifier.testTag("book_search")) {
                             Glyph(Symbol.SEARCH, stringResource(R.string.in_book))
                         }
@@ -220,6 +224,13 @@ private fun Reader(book: Book, state: ReaderState, model: ReaderViewModel, back:
             }
         }
     }
+    if (organizing) {
+        MoveBooksDialog(state.folders, setOf(book.folderId), { organizing = false }) { target ->
+            organizing = false
+            action(ReaderAction.Move(target))
+        }
+    }
+    if (state.moved) MoveCompleted { action(ReaderAction.Dismiss) }
     val active = panel
     if (active != null) {
         ModalBottomSheet(onDismissRequest = { panel = null; preview = null },

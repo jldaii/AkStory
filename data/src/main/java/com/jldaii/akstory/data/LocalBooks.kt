@@ -37,15 +37,17 @@ internal class LocalBooks(
 
     /** 将数据库相对路径还原为本次安装的私有路径。 */
     private fun BookRow.book() = Book(id, title, author, format, parts, anchor, pixels,
-        cover?.let { File(File(root, id), it).absolutePath }, percent)
+        cover?.let { File(File(root, id), it).absolutePath }, percent, folderId)
 
     /** 当前书架的最近阅读顺序。 */
     override val library = dao.shelf().map { rows -> rows.map { it.book() } }
+    /** 书架和阅读页共用同一组逻辑文件夹。 */
+    override val folders = dao.folders().map { rows -> rows.map { BookFolder(it.id, it.name) } }
     /** 用户的全局阅读样式。 */
     override val style = preferences.style
 
     /** 只处理正文示例和系统提供的内容 URI，任何读取失败都会关闭文档流。 */
-    private fun <T> readSource(value: String, read: (String, InputStream) -> T): T {
+    private fun <T> readSource(value: String, knownName: String? = null, read: (String, InputStream) -> T): T {
         if (value == "sample-zh" || value == "sample-en") {
             val name = if (value == "sample-zh") "借一盏潮声.txt" else "The Tide Keeper.txt"
             return app.assets.open("books/$value.txt").use { read(name, it) }
@@ -53,7 +55,7 @@ internal class LocalBooks(
         val uri = value.toUri()
         require(uri.scheme == "content")
         val provider = app.contentResolver
-        val name = provider.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+        val name = knownName ?: provider.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: uri.lastPathSegment.orEmpty()
         val stream = provider.openInputStream(uri) ?: throw BookException(BookProblem.UNAVAILABLE)
@@ -67,18 +69,52 @@ internal class LocalBooks(
         return hash.digest().joinToString("") { "%02x".format(it) }
     }
 
-    /** 在暂存目录完成解析和验证，失败、取消或重复导入都会清除未提交的文件。 */
-    override suspend fun importBook(source: String): String = withContext(Dispatchers.IO) {
+    /** 书架分组仅保存名称，永远不会把用户输入的名称用作文件路径。 */
+    private fun folderName(name: String) = name.trim().also { require(it.length in 1..120) }
+
+    /** 新建分组并可选地一次归入多本书。 */
+    override suspend fun createFolder(name: String, ids: List<String>) = dao.createFolder(folderName(name), ids)
+
+    /** 文件夹改名时保留原编号。 */
+    override suspend fun renameFolder(id: Long, name: String) = dao.renameFolder(id, folderName(name))
+
+    /** 仅删除分组记录，数据库自动清除对应的归类。 */
+    override suspend fun dissolveFolder(id: Long) = dao.dissolveFolder(id)
+
+    /** 不移动物理文件，已打开的图片和 PDF 不受归类影响。 */
+    override suspend fun moveBooks(ids: List<String>, folderId: Long?) = dao.moveBooks(ids, folderId)
+
+    /** 用户选择单本时继续自动打开图书。 */
+    override suspend fun importBook(source: String, folderId: Long?) = withContext(Dispatchers.IO) {
+        importOne(source, folderId).first
+    }
+
+    /** 选择一个目录后递归导入，同名目录复用分组，无需持久化目录权限。 */
+    override suspend fun importFolder(source: String, progress: (FolderImport) -> Unit) = withContext(Dispatchers.IO) {
+        val tree = BookTree(app.contentResolver, source.toUri())
+        val root = tree.root()
+        importTree(root, tree::children, progress) { item ->
+            importOne(tree.document(item.id).toString(), directory = root.name, knownName = item.name).second
+        }
+    }
+
+    /**
+     * 在暂存目录完成解析和验证，失败、取消或重复导入都会清除未提交的文件。
+     * @return 原书或新书的指纹，以及本次新写入的文件夹编号，重复时不重新归类。
+     */
+    private suspend fun importOne(
+        source: String, folderId: Long? = null, directory: String? = null, knownName: String? = null,
+    ): Pair<String, Long?> =
         files.withLock {
             val stage = File(root, "pending")
             if (stage.exists()) stage.deleteRecursively()
             check(stage.mkdirs())
             try {
                 val document = File(stage, "source")
-                val (name, format, id) = readSource(source) { name, stream ->
+                val (name, format, id) = readSource(source, knownName) { name, stream ->
                     Triple(name, BookDecoder.format(name), stream.copy(document, 256))
                 }
-                if (dao.find(id) != null) return@withLock id
+                if (dao.find(id) != null) return@withLock id to null
                 val fallback = name.substringBeforeLast('.').ifBlank { format }.take(200)
                 val result = if (format == "PDF") {
                     val pages = client.count(document)
@@ -91,20 +127,24 @@ internal class LocalBooks(
                     check(document.delete())
                     publication
                 }
-                ensureActive()
+                currentCoroutineContext().ensureActive()
                 withContext(NonCancellable) {
                     val folder = File(root, id)
                     if (folder.exists()) folder.deleteRecursively()
                     check(stage.renameTo(folder))
                     try {
-                        dao.insert(BookRow(id, result.title, result.author, format, result.count,
-                            result.cover, System.currentTimeMillis()))
+                        val row = BookRow(id, result.title, result.author, format, result.count,
+                            result.cover, System.currentTimeMillis(), folderId = folderId)
+                        if (directory != null) id to dao.insertInFolder(row, directory)
+                        else {
+                            dao.insert(row)
+                            id to folderId
+                        }
                     } catch (error: Exception) {
                         folder.deleteRecursively()
                         throw error
                     }
                 }
-                id
             } catch (error: DecodeError) {
                 throw BookException(when (error.failure) {
                     Failure.FORMAT -> BookProblem.UNKNOWN_FORMAT
@@ -120,7 +160,6 @@ internal class LocalBooks(
                 stage.deleteRecursively()
             }
         }
-    }
 
     /** 图书路径只能来自经过验证的指纹。 */
     private fun folder(id: String): File {

@@ -69,12 +69,15 @@ data class Publication(val title: String, val author: String, val count: Int, va
 
 /** 将可重排内容一次转换成顺序记录，复读无需重复解压或解析 HTML。 */
 object BookDecoder {
-    /** 根据后缀得到规范格式名称。 */
-    fun format(name: String): String = when (val ext = name.substringAfterLast('.', "").uppercase(Locale.ROOT)) {
+    /** 单本导入时将不支持的格式转换成用户可见错误。 */
+    fun format(name: String): String = formatOrNull(name) ?: throw DecodeError(Failure.FORMAT)
+
+    /** 目录扫描复用单本导入的后缀表，避免打开图片、音频等无关文件。 */
+    fun formatOrNull(name: String): String? = when (val ext = name.substringAfterLast('.', "").uppercase(Locale.ROOT)) {
         "TXT", "EPUB", "FB2", "DOCX", "PDF", "CBZ", "MOBI", "AZW", "AZW3" -> ext
         "MD", "MARKDOWN" -> "MD"
         "HTM", "HTML", "XHTML" -> "HTML"
-        else -> throw DecodeError(Failure.FORMAT)
+        else -> null
     }
 
     /** 处理文字、压缩包和漫画；PDF 由系统隔离进程单独处理。 */

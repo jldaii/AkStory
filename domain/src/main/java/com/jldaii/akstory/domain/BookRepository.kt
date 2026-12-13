@@ -13,10 +13,22 @@ class BookException(val reason: BookProblem) : Exception()
 interface BookRepository {
     /** 按最近阅读时间排序的图书。 */
     val library: Flow<List<Book>>
+    /** 文件夹按名称排列，包含尚未放入书籍的空文件夹。 */
+    val folders: Flow<List<BookFolder>>
     /** 跨书籍共享的排版偏好。 */
     val style: Flow<ReaderStyle>
-    /** 从系统选择器或内置试读文本导入，重复导入返回原编号。 */
-    suspend fun importBook(source: String): String
+    /** 将新书导入当前书架位置，遇到重复文件时返回原编号并保留已有归类。 */
+    suspend fun importBook(source: String, folderId: Long? = null): String
+    /** 遍历用户指定的目录树，子目录中的新书也归入所选目录对应的同一个文件夹。 */
+    suspend fun importFolder(source: String, progress: (FolderImport) -> Unit): FolderImport
+    /** 新建文件夹，可在同一事务内将选中的书移入。 */
+    suspend fun createFolder(name: String, ids: List<String> = emptyList()): Long
+    /** 只修改书架上的文件夹名称。 */
+    suspend fun renameFolder(id: Long, name: String)
+    /** 解散文件夹，所有图书回到书架根目录。 */
+    suspend fun dissolveFolder(id: Long)
+    /** 更新书籍归类，目标为空时移回根目录。 */
+    suspend fun moveBooks(ids: List<String>, folderId: Long?)
     /** 读取指定图书的元数据和有序内容。 */
     suspend fun open(id: String): Pair<Book, List<BookPart>>
     /** 在隔离进程渲染 PDF，返回页面图片数据。 */

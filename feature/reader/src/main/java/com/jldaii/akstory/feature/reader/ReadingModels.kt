@@ -12,21 +12,55 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
+/** 目标既可以是已有位置（含书架根目录），也可当场新建。 */
+sealed interface FolderTarget {
+    /** @property id 已有文件夹编号，空值代表未归类。 */
+    data class Existing(val id: Long?) : FolderTarget
+    /** @property name 待创建的文件夹名称。 */
+    data class New(val name: String) : FolderTarget
+}
+
+/** 书架多选和阅读页单本移动共用同一事务入口，返回移动后的分组编号。 */
+private suspend fun BookRepository.relocate(ids: List<String>, target: FolderTarget): Long? = when (target) {
+    is FolderTarget.Existing -> {
+        moveBooks(ids, target.id)
+        target.id
+    }
+    is FolderTarget.New -> createFolder(target.name, ids)
+}
+
 /**
  * @property books 最近阅读优先的书目。
+ * @property folders 包含空分组在内的所有文件夹。
+ * @property loaded 首次读取完成后再判断书架是否为空。
  * @property importing 正在复制或解析文档。
+ * @property batch 目录导入的进度，结束后保留至结果提示关闭。
+ * @property stopped 用户提前结束了目录导入。
+ * @property moved 已成功移动，等待界面提示。
  * @property ready 需要导航到的新书编号，打开后立即清空。
  * @property error 等待提示的导入错误。
  */
 data class ShelfState(
-    val books: List<Book> = emptyList(), val importing: Boolean = false,
+    val books: List<Book> = emptyList(), val folders: List<BookFolder> = emptyList(),
+    val loaded: Boolean = false, val importing: Boolean = false,
+    val batch: FolderImport? = null, val stopped: Boolean = false, val moved: Boolean = false,
     val ready: String? = null, val error: BookProblem? = null,
 )
 
-/** 书架上的文件选择、移除和事件确认。 */
+/** 书架上的导入、归类、移除和事件确认。 */
 sealed interface ShelfAction {
-    /** @property source 系统授权的内容 URI 或内置试读名称。 */
-    data class Import(val source: String) : ShelfAction
+    /** @property source 系统授权的内容 URI 或内置试读名称。 @property folderId 单本新书的目标分组。 */
+    data class Import(val source: String, val folderId: Long? = null) : ShelfAction
+    /** @property source 系统目录选择器返回的临时授权。 */
+    data class ImportFolder(val source: String) : ShelfAction
+    /** 停止扫描，已成功提交的图书仍可正常打开。 */
+    data object Stop : ShelfAction
+    /** @property id 要修改的分组编号，空值表示新建。 @property name 新的分组名称。 */
+    data class Name(val id: Long?, val name: String) : ShelfAction
+    /** @property id 要解散的文件夹编号。 */
+    data class Dissolve(val id: Long) : ShelfAction
+    /** @property ids 待移动的书籍编号。 @property target 目标位置。 */
+    data class Move(val ids: List<String>, val target: FolderTarget) : ShelfAction
     /** @property id 确认移除的图书编号。 */
     data class Delete(val id: String) : ShelfAction
     /** 消费本次提示或导航。 */
@@ -39,25 +73,53 @@ class ShelfViewModel @Inject constructor(private val repository: BookRepository)
     StateViewModel<ShelfState, ShelfAction>() {
     /** 短暂的处理状态与持久化书目分离。 */
     private val status = MutableStateFlow(ShelfState())
-    /** 导航离开再返回时自动取得更新后的进度。 */
-    override val uiState = combine(status, repository.library) { value, books ->
-        value.copy(books = books)
+    /** 仅目录扫描需要提供停止按钮。 */
+    private var scan: Job? = null
+    /** 导航离开再返回时自动取得更新后的进度和分组。 */
+    override val uiState = combine(status, repository.library, repository.folders) { value, books, folders ->
+        value.copy(books = books, folders = folders, loaded = true)
     }.asState(ShelfState())
 
-    /** 避免连点发起重复导入，并保留失败前的原书架。 */
+    /** 单本导入自动打开，批量导入停留在书架展示结果。 */
     override fun onAction(action: ShelfAction) {
+        if (status.value.importing && action != ShelfAction.Stop) return
         when (action) {
-            ShelfAction.Handled -> status.update { it.copy(error = null, ready = null) }
+            ShelfAction.Handled -> status.value = ShelfState()
+            ShelfAction.Stop -> scan?.cancel()
             is ShelfAction.Delete -> write { repository.remove(action.id) }
+            is ShelfAction.Name -> write {
+                if (action.id == null) repository.createFolder(action.name)
+                else repository.renameFolder(action.id, action.name)
+            }
+            is ShelfAction.Dissolve -> write { repository.dissolveFolder(action.id) }
+            is ShelfAction.Move -> write {
+                repository.relocate(action.ids, action.target)
+                status.update { it.copy(moved = true) }
+            }
+            is ShelfAction.ImportFolder -> importFolder(action.source)
             is ShelfAction.Import -> {
-                if (status.value.importing) return
                 status.value = ShelfState(importing = true)
                 viewModelScope.launch {
-                    val result = attempt { repository.importBook(action.source) }
+                    val result = attempt { repository.importBook(action.source, action.folderId) }
                     status.value = result.fold({ ShelfState(ready = it) }, {
                         ShelfState(error = (it as? BookException)?.reason ?: BookProblem.DAMAGED)
                     })
                 }
+            }
+        }
+    }
+
+    /** 每完成一份文件更新计数，取消时等待暂存文件清理完毕再开放下一次导入。 */
+    private fun importFolder(source: String) {
+        status.value = ShelfState(importing = true)
+        scan = viewModelScope.launch {
+            try {
+                val result = attempt {
+                    repository.importFolder(source) { report -> status.update { it.copy(batch = report) } }
+                }
+                status.value = result.fold({ ShelfState(batch = it) }, { ShelfState(error = BookProblem.UNAVAILABLE) })
+            } finally {
+                if (!isActive) status.update { it.copy(importing = false, stopped = true) }
             }
         }
     }
@@ -68,6 +130,8 @@ class ShelfViewModel @Inject constructor(private val repository: BookRepository)
  * @property parts 经过规范化的可重排内容或固定页面。
  * @property chapters 目录对应的块索引。
  * @property marks 当前图书的书签。
+ * @property folders 当前可用的书架分组。
+ * @property moved 本次归类已经写入数据库。
  * @property style 当前生效的排版。
  * @property failed 文件无法打开。
  * @property badAsset 自定义背景或字体无法使用。
@@ -75,6 +139,7 @@ class ShelfViewModel @Inject constructor(private val repository: BookRepository)
 data class ReaderState(
     val book: Book? = null, val parts: List<BookPart> = emptyList(), val chapters: List<Int> = emptyList(),
     val marks: List<Bookmark> = emptyList(), val style: ReaderStyle = ReaderStyle(),
+    val folders: List<BookFolder> = emptyList(), val moved: Boolean = false,
     val failed: Boolean = false, val badAsset: Boolean = false,
 )
 
@@ -90,7 +155,9 @@ sealed interface ReaderAction {
     data class Layout(val style: ReaderStyle) : ReaderAction
     /** @property uri 文件选择结果。 @property font 是否为字体文件。 */
     data class Asset(val uri: String, val font: Boolean) : ReaderAction
-    /** 隐藏素材校验提示。 */
+    /** @property target 当前正在阅读的书要移入的书架位置。 */
+    data class Move(val target: FolderTarget) : ReaderAction
+    /** 清除已显示的提示。 */
     data object Dismiss : ReaderAction
 }
 
@@ -109,7 +176,7 @@ class ReaderViewModel @Inject constructor(private val repository: BookRepository
     /** 同一阅读会话中的最后一次位置覆盖先前位置。 */
     private val saves = Mutex()
 
-    /** 首次进入加载书和偏好，在后台建立章节索引，之后只观察书签变化。 */
+    /** 首次进入加载书和偏好，在后台建立章节索引，之后观察书签和分组变化。 */
     fun open(id: String) {
         if (opened) return
         opened = true
@@ -122,7 +189,10 @@ class ReaderViewModel @Inject constructor(private val repository: BookRepository
                 ReaderState(book, parts, chapters, style = repository.style.first())
             }
             state.value = loaded.getOrElse { ReaderState(failed = true) }
-            if (loaded.isSuccess) repository.marks(id).collect { marks -> state.update { it.copy(marks = marks) } }
+            if (loaded.isSuccess) {
+                launch { repository.folders.collect { folders -> state.update { it.copy(folders = folders) } } }
+                repository.marks(id).collect { marks -> state.update { it.copy(marks = marks) } }
+            }
         }
     }
 
@@ -140,7 +210,11 @@ class ReaderViewModel @Inject constructor(private val repository: BookRepository
             is ReaderAction.Progress -> persist { saves.withLock { repository.remember(id, action.position) } }
             is ReaderAction.Add -> persist { repository.save(id, action.bookmark) }
             is ReaderAction.Remove -> persist { repository.unmark(id, action.position) }
-            ReaderAction.Dismiss -> state.update { it.copy(badAsset = false) }
+            is ReaderAction.Move -> persist {
+                val folderId = repository.relocate(listOf(id), action.target)
+                state.update { it.copy(book = it.book?.copy(folderId = folderId), moved = true) }
+            }
+            ReaderAction.Dismiss -> state.update { it.copy(badAsset = false, moved = false) }
             is ReaderAction.Layout -> {
                 state.update { it.copy(style = action.style) }
                 persist { appearance.withLock { repository.customize(action.style) } }

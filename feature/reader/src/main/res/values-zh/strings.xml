@@ -5,7 +5,7 @@
     <string name="import_book">导入图书</string>
     <string name="importing">正在整理图书…</string>
     <string name="add_title">从第一本书开始</string>
-    <string name="add_note">从设备中选择一本书，离线也能阅读。书签和进度自动保存在本机。</string>
+    <string name="add_note">选择单本图书或整个文件夹，离线也能阅读。书签和进度自动保存在本机。</string>
     <string name="formats">EPUB · TXT · PDF · MOBI · AZW · AZW3 · FB2\nDOCX · Markdown · HTML · CBZ</string>
     <string name="limit_note">每本最大 256 MB，仅支持无加密保护的文件。</string>
     <string name="sample">先读一篇</string>
@@ -87,4 +87,46 @@
     <string name="search_error">正文读取失败，请重试。</string>
     <string name="exit_find">清除高亮</string>
     <string name="hit_label">%1$s · %2$d%%</string>
+    <string name="add_to_shelf">添加到书架</string>
+    <string name="import_folder">导入文件夹</string>
+    <string name="folder_import_info">含子文件夹，统一放入同名分组</string>
+    <plurals name="folder_importing">
+        <item quantity="other">正在导入「%1$s」 · 已新增 %2$d 本</item>
+    </plurals>
+    <string name="stop_import">停止</string>
+    <string name="import_complete">导入完成</string>
+    <string name="import_stopped">已停止导入</string>
+    <string name="import_summary">「%1$s」新增 %2$d 本。</string>
+    <string name="import_duplicates">跳过 %1$d 个重复文件，保留已有归类和进度。</string>
+    <string name="import_skipped">忽略 %1$d 个不支持的文件。</string>
+    <plurals name="import_failed">
+        <item quantity="other">有 %1$d 项未能导入，请检查文件或访问权限。</item>
+    </plurals>
+    <string name="import_empty">这个文件夹里没有可导入的图书。</string>
+    <string name="open_folder">查看文件夹</string>
+    <string name="new_folder">新建文件夹</string>
+    <string name="folder_name">文件夹名称</string>
+    <string name="folder_duplicate">已有同名文件夹</string>
+    <string name="rename_folder">重命名</string>
+    <string name="dissolve_folder">解散文件夹</string>
+    <string name="dissolve_confirm">解散「%1$s」后，里面的图书会回到书架首页。阅读进度和书签都会保留。</string>
+    <string name="create">创建</string>
+    <string name="save_folder">保存</string>
+    <string name="more_actions">管理%1$s</string>
+    <string name="move_to">移至文件夹</string>
+    <string name="move_done">已移动图书</string>
+    <string name="unfiled">未分组</string>
+    <string name="main_shelf">书架首页（未分组）</string>
+    <string name="folder_empty">这个文件夹还是空的</string>
+    <string name="folder_hint">可以在这里导入图书，或从书架移入。</string>
+    <string name="select_books">选择</string>
+    <string name="select_all">全选</string>
+    <string name="clear_all">取消全选</string>
+    <string name="selected_books">已选 %1$d 本</string>
+    <string name="move">移动</string>
+    <string name="shelf_search">搜索书名、作者或文件夹</string>
+    <string name="folders">文件夹</string>
+    <plurals name="folder_count">
+        <item quantity="other">%1$d 本</item>
+    </plurals>
 </resources>

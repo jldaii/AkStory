@@ -30,9 +30,9 @@
     <string name="info_astro_note">应用根据所选城市的坐标和时区，在本地估算月相、月出月落及民用曙暮光。日出日落时刻取自天气预报。</string>
     <string name="info_reader">技术文章</string>
     <string name="info_books">本地阅读</string>
-    <string name="info_book_source">图书、字体和背景图来自你在系统文件选择器中选定的文件。试读短文和三张插画随应用提供。书中引用的网络图片和脚本不会加载。</string>
+    <string name="info_book_source">图书来自你选择的文件或目录及其子目录，字体和背景图来自单独选择的文件。试读短文和三张插画随应用提供。书中引用的网络图片和脚本不会加载。</string>
     <string name="info_book_tech">jsoup 解析电子书中的 HTML 和 XML，commonmark-java 处理 Markdown。PDF 在隔离进程中按页绘制。Android 15 及以上可搜索 PDF 文字层，暂不识别图片中的文字。</string>
-    <string name="info_book_data">应用只读取你选择的文件，无需申请共享存储权限。图书副本、阅读位置、书签和自选素材保存在不参与系统备份的私有目录。全文检索在本机完成。移除书籍会同时清除其副本、进度和书签，原始文件保留。</string>
+    <string name="info_book_data">系统选择器只授权访问选定的文件或文件夹。应用不保留目录授权，无需申请共享存储权限。图书副本、书架分组、阅读位置、书签和自选素材保存在不参与系统备份的私有目录。全文检索在本机完成。移动图书或解散文件夹只改变书架归类。移除书籍会清除副本、进度和书签，原始文件保留。</string>
     <string name="info_articles">文章摘要来自玩 Android 公开接口。打开或滚动列表时，应用会请求相应页码。收藏不会上传。点击文章时，链接交给浏览器打开，访问原文适用来源网站的隐私规则。</string>
     <string name="info_lab">视图实验室</string>
     <string name="info_catalog">演示目录和插画随应用提供。配置了自定义服务器的版本在手动刷新时会下载 catalog.json，可能按其中的网址加载封面。演示搜索在本地完成。</string>

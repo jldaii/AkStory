@@ -2,6 +2,7 @@ package com.jldaii.akstory.feature.reader
 
 import android.content.ActivityNotFoundException
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
@@ -30,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.jldaii.akstory.core.designsystem.*
 import com.jldaii.akstory.core.model.Book
+import com.jldaii.akstory.core.model.BookFolder
 import com.jldaii.akstory.domain.BookProblem
 import java.io.File
 
@@ -75,57 +77,228 @@ internal fun pickDocument(types: Array<String>, onResult: (String) -> Unit): () 
     }
 }
 
+/** 通过系统目录选择器获取一次性访问权限，取消时不创建书架分组。 */
+@Composable
+private fun pickFolder(onResult: (String) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) onResult(uri.toString())
+    }
+    return {
+        try {
+            launcher.launch(null)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.unsupported_device, Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+/** 根目录可创建分组或整夹导入，进入分组后加号直接向该位置添加单本书。 */
+@Composable
+private fun AddBooks(
+    atRoot: Boolean, enabled: Boolean, pick: () -> Unit, directory: () -> Unit, create: () -> Unit,
+) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        FilledTonalIconButton(onClick = { if (atRoot) menu = true else pick() }, enabled = enabled,
+            modifier = Modifier.testTag("book_import")) {
+            Glyph(Symbol.ADD, stringResource(if (atRoot) R.string.add_to_shelf else R.string.import_book))
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(text = { Text(stringResource(R.string.import_book)) }, leadingIcon = { Glyph(Symbol.BOOK) },
+                onClick = { menu = false; pick() }, modifier = Modifier.testTag("import_one"))
+            DropdownMenuItem(text = {
+                Column {
+                    Text(stringResource(R.string.import_folder))
+                    Text(stringResource(R.string.folder_import_info), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }, leadingIcon = { FolderIcon() }, onClick = { menu = false; directory() },
+                modifier = Modifier.testTag("import_folder"))
+            HorizontalDivider()
+            DropdownMenuItem(text = { Text(stringResource(R.string.new_folder)) }, leadingIcon = { Glyph(Symbol.ADD) },
+                onClick = { menu = false; create() }, modifier = Modifier.testTag("create_folder"))
+        }
+    }
+}
+
+/** 长按或点选择后进入多选状态，全选始终只作用于可见的搜索结果或当前分组。 */
+@Composable
+private fun SelectionBar(count: Int, all: Boolean, cancel: () -> Unit, toggleAll: () -> Unit, move: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        IconButton(cancel) { Glyph(Symbol.CLEAR, stringResource(R.string.cancel)) }
+        Text(stringResource(R.string.selected_books, count), Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        TextButton(toggleAll, Modifier.testTag("select_all")) {
+            Text(stringResource(if (all) R.string.clear_all else R.string.select_all))
+        }
+        FilledTonalButton(move, Modifier.testTag("move_selected"), enabled = count > 0) {
+            Text(stringResource(R.string.move))
+        }
+    }
+}
+
 /** 导入按钮兼容缺少准确 MIME 声明的 Kindle、TXT 与漫画文件。 */
 @Composable
 private fun Shelf(open: (String) -> Unit, model: ShelfViewModel = hiltViewModel()) {
     val state by model.uiState.collectAsStateWithLifecycle()
-    val pick = pickDocument(arrayOf("*/*")) { model.onAction(ShelfAction.Import(it)) }
+    val action = model::onAction
+    var folderId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val folders = remember(state.folders) { state.folders.associateBy { it.id } }
+    val current = folders[folderId]
+    val pick = pickDocument(arrayOf("*/*")) { action(ShelfAction.Import(it, folderId)) }
+    val directory = pickFolder { action(ShelfAction.ImportFolder(it)) }
     var deletion by remember { mutableStateOf<Book?>(null) }
+    var naming by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<Long?>(null) }
+    var dissolve by remember { mutableStateOf<BookFolder?>(null) }
+    var moving by remember { mutableStateOf<List<Book>>(emptyList()) }
+    var selected by remember { mutableStateOf<Set<String>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val zh = LocalConfiguration.current.locales[0].language == "zh"
-    val visible = remember(state.books, query) {
-        state.books.filter { it.title.contains(query.trim(), true) || it.author.contains(query.trim(), true) }
+    val counts = remember(state.books) { state.books.groupingBy { it.folderId }.eachCount() }
+    val term = query.trim()
+    val groups = remember(state.folders, folderId, term) {
+        if (folderId == null) state.folders.filter { it.name.contains(term, true) } else emptyList()
+    }
+    val visible = remember(state.books, folderId, term) {
+        state.books.filter { book ->
+            (book.folderId == folderId || (folderId == null && term.isNotEmpty())) &&
+                (book.title.contains(term, true) || book.author.contains(term, true))
+        }
+    }
+    val selection = selected
+    val enabled = !state.importing
+    val empty = state.books.isEmpty() && state.folders.isEmpty()
+    /** 切换书架位置后清空旧搜索条件，避免新分组被旧条件过滤。 */
+    fun enter(id: Long?) {
+        selected = null
+        query = ""
+        folderId = id
+    }
+    BackHandler(selection != null || query.isNotEmpty() || folderId != null) {
+        when {
+            selection != null -> selected = null
+            query.isNotEmpty() -> query = ""
+            else -> enter(null)
+        }
     }
     LaunchedEffect(state.ready) {
         state.ready?.let { id ->
-            model.onAction(ShelfAction.Handled)
+            action(ShelfAction.Handled)
             open(id)
         }
     }
+    if (!state.loaded) return
     Column(Modifier.fillMaxSize().testTag("shelf")) {
-        PageTitle(stringResource(R.string.my_books)) {
-            FilledTonalIconButton(onClick = pick, enabled = !state.importing,
-                modifier = Modifier.testTag("book_import")) { Glyph(Symbol.ADD, stringResource(R.string.import_book)) }
+        if (selection != null) {
+            val all = selection.size == visible.size
+            SelectionBar(selection.size, all, { selected = null }, {
+                selected = if (all) emptySet() else visible.mapTo(mutableSetOf()) { it.id }
+            }) { moving = visible.filter { it.id in selection } }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(start = if (current == null) 22.dp else 6.dp,
+                end = 18.dp, top = 12.dp, bottom = 12.dp).heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                if (current != null) IconButton({ enter(null) }, Modifier.testTag("folder_back")) {
+                    Glyph(Symbol.BACK, stringResource(R.string.back))
+                }
+                Text(current?.name ?: stringResource(R.string.my_books), Modifier.weight(1f).testTag("shelf_title"),
+                    style = if (current == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (visible.isNotEmpty() && enabled) TextButton({ selected = emptySet() }, Modifier.testTag("select_books")) {
+                    Text(stringResource(R.string.select_books))
+                }
+                AddBooks(current == null, enabled, pick, directory) { editing = null; naming = true }
+            }
         }
         if (state.importing) {
-            Text(stringResource(R.string.importing), Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+            val report = state.batch
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(if (report == null) stringResource(R.string.importing)
+                    else pluralStringResource(R.plurals.folder_importing, report.added, report.name, report.added),
+                    Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (report != null) TextButton({ action(ShelfAction.Stop) }, Modifier.testTag("stop_import")) {
+                    Text(stringResource(R.string.stop_import))
+                }
+            }
             LinearProgressIndicator(Modifier.fillMaxWidth())
         }
-        LazyColumn(Modifier.fillMaxSize().testTag("book_list"),
-            contentPadding = PaddingValues(20.dp, 4.dp, 20.dp, LocalDockInset.current + 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (state.books.isEmpty()) {
-                item {
-                    EmptyShelf(pick, !state.importing) {
-                        model.onAction(ShelfAction.Import(if (zh) "sample-zh" else "sample-en"))
+        key(folderId) {
+            LazyColumn(Modifier.fillMaxSize().testTag("book_list"),
+                contentPadding = PaddingValues(20.dp, 4.dp, 20.dp, LocalDockInset.current + 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (empty) {
+                    item {
+                        EmptyShelf(pick, directory, enabled) {
+                            action(ShelfAction.Import(if (zh) "sample-zh" else "sample-en"))
+                        }
                     }
+                } else {
+                    if (selection == null && (state.books.size > 2 || state.folders.isNotEmpty() || query.isNotEmpty())) {
+                        item {
+                            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().testTag("shelf_search"),
+                                singleLine = true, placeholder = {
+                                    Text(stringResource(if (current == null) R.string.shelf_search else R.string.search))
+                                }, shape = CircleShape, leadingIcon = { Glyph(Symbol.SEARCH) }, trailingIcon = {
+                                    if (query.isNotEmpty()) IconButton({ query = "" }) {
+                                        Glyph(Symbol.CLEAR, stringResource(R.string.close))
+                                    }
+                                })
+                        }
+                    }
+                    if (groups.isNotEmpty() && selection == null) {
+                        item { ShelfLabel(R.string.folders) }
+                        items(groups, key = { "folder_" + it.id }) { folder ->
+                            FolderCard(folder, counts[folder.id] ?: 0, enabled, { enter(folder.id) },
+                                { editing = folder.id; naming = true }, { dissolve = folder })
+                        }
+                        if (visible.isNotEmpty() && term.isEmpty()) item { ShelfLabel(R.string.unfiled) }
+                    }
+                    if (visible.isEmpty() && groups.isEmpty()) item {
+                        if (current != null && term.isEmpty()) EmptyFolder(pick, enabled)
+                        else Text(stringResource(R.string.no_results))
+                    }
+                    items(visible, key = Book::id) { book ->
+                        BookCard(book, if (current == null) folders[book.folderId]?.name else null,
+                            selection?.contains(book.id), enabled,
+                            open = {
+                                if (selection == null) open(book.id)
+                                else selected = if (book.id in selection) selection - book.id else selection + book.id
+                            },
+                            select = { selected = setOf(book.id) },
+                            move = { moving = listOf(book) }, remove = { deletion = book })
+                    }
+                    if (selection == null && (current == null || visible.isNotEmpty())) item { ImportInfo() }
                 }
-            } else {
-                if (state.books.size > 2 || query.isNotEmpty()) item {
-                    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        placeholder = { Text(stringResource(R.string.search)) }, shape = CircleShape,
-                        leadingIcon = { Glyph(Symbol.SEARCH) }, trailingIcon = {
-                            if (query.isNotEmpty()) IconButton({ query = "" }) {
-                                Glyph(Symbol.CLEAR, stringResource(R.string.close))
-                            }
-                        })
-                }
-                if (visible.isEmpty()) item { Text(stringResource(R.string.no_results)) }
-                items(visible, key = Book::id) { book ->
-                    BookCard(book, { open(book.id) }, { deletion = book })
-                }
-                item { ImportInfo() }
             }
+        }
+    }
+    if (naming) FolderNameDialog(state.folders, folders[editing], { naming = false }) { name ->
+        naming = false
+        action(ShelfAction.Name(editing, name))
+        query = ""
+    }
+    dissolve?.let { folder ->
+        DissolveDialog(folder, { dissolve = null }) {
+            dissolve = null
+            action(ShelfAction.Dissolve(folder.id))
+        }
+    }
+    if (moving.isNotEmpty()) {
+        MoveBooksDialog(state.folders, moving.map { it.folderId }.toSet(), { moving = emptyList() }) { target ->
+            action(ShelfAction.Move(moving.map { it.id }, target))
+            moving = emptyList()
+            selected = null
+        }
+    }
+    if (state.moved) MoveCompleted { action(ShelfAction.Handled) }
+    state.batch?.takeIf { !state.importing }?.let { report ->
+        FolderImportResult(report, state.stopped, { action(ShelfAction.Handled) }) { id ->
+            action(ShelfAction.Handled)
+            enter(id)
         }
     }
     deletion?.let { book ->
@@ -134,16 +307,34 @@ private fun Shelf(open: (String) -> Unit, model: ShelfViewModel = hiltViewModel(
             text = { Text(stringResource(R.string.remove_confirm, book.title)) },
             confirmButton = { TextButton(onClick = {
                 deletion = null
-                model.onAction(ShelfAction.Delete(book.id))
+                action(ShelfAction.Delete(book.id))
             }, modifier = Modifier.testTag("confirm_remove")) {
                 Text(stringResource(R.string.remove), color = MaterialTheme.colorScheme.error)
             } },
             dismissButton = { TextButton({ deletion = null }) { Text(stringResource(R.string.cancel)) } })
     }
-    state.error?.let { reason ->
-        BookError(reason) { model.onAction(ShelfAction.Handled) }
-    }
+    state.error?.let { reason -> BookError(reason) { action(ShelfAction.Handled) } }
     WriteError(model.writeFailed, model::dismissFailure)
+}
+
+/** 书架首页区分文件夹和未分组书籍。 */
+@Composable
+private fun ShelfLabel(label: Int) {
+    Text(stringResource(label), Modifier.padding(start = 4.dp, top = 4.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+}
+
+/** 空分组提供直接导入入口，与整个书架的试读入口区分开。 */
+@Composable
+private fun EmptyFolder(pick: () -> Unit, enabled: Boolean) {
+    Column(Modifier.fillMaxWidth().padding(top = 36.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Image(painterResource(R.drawable.folder_books), null, Modifier.size(72.dp, 60.dp))
+        Text(stringResource(R.string.folder_empty), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.folder_hint), style = MaterialTheme.typography.bodyMedium,
+            textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FilledTonalButton(pick, enabled = enabled) { Text(stringResource(R.string.import_book)) }
+    }
 }
 
 /** 显示可恢复错误，不泄露本地路径或文件提供者信息。 */
@@ -163,7 +354,7 @@ internal fun BookError(reason: BookProblem, dismiss: () -> Unit) {
 
 /** 内置试读只在用户点选后加入书架。 */
 @Composable
-private fun EmptyShelf(pick: () -> Unit, enabled: Boolean, sample: () -> Unit) {
+private fun EmptyShelf(pick: () -> Unit, directory: () -> Unit, enabled: Boolean, sample: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
             Image(painterResource(R.drawable.paper_hills), null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
@@ -174,11 +365,17 @@ private fun EmptyShelf(pick: () -> Unit, enabled: Boolean, sample: () -> Unit) {
                     fontWeight = FontWeight.Bold, color = Color(0xFF203B39))
                 Text(stringResource(R.string.add_note), style = MaterialTheme.typography.bodyMedium,
                     color = Color(0xFF385855), lineHeight = 22.sp)
-                Button(pick, enabled = enabled, colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF254C47), contentColor = Color.White)) {
-                    Glyph(Symbol.ADD)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.import_book))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(pick, enabled = enabled, colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF254C47), contentColor = Color.White)) {
+                        Text(stringResource(R.string.import_book))
+                    }
+                    TextButton(directory, Modifier.testTag("empty_import_folder"), enabled = enabled,
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF254C47))) {
+                        FolderIcon()
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.import_folder))
+                    }
                 }
             }
         }
@@ -236,10 +433,15 @@ private fun Cover(book: Book?) {
 
 /** 列表卡展示当前位置与文件类型，删除操作有独立的确认对话框。 */
 @Composable
-private fun BookCard(book: Book, open: () -> Unit, remove: () -> Unit) {
-    Surface(onClick = open, modifier = Modifier.fillMaxWidth().testTag("book_" + book.id),
-        shape = RoundedCornerShape(22.dp)) {
-        Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
+private fun BookCard(
+    book: Book, folder: String?, selected: Boolean?, enabled: Boolean, open: () -> Unit,
+    select: () -> Unit, move: () -> Unit, remove: () -> Unit,
+) {
+    Surface(shape = RoundedCornerShape(22.dp), color = if (selected == true)
+        MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface) {
+        Row(Modifier.fillMaxWidth().testTag("book_" + book.id)
+            .combinedClickable(onClick = open, onLongClick = if (enabled && selected == null) select else null)
+            .padding(start = 14.dp, end = 4.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Cover(book)
             Column(Modifier.weight(1f).padding(start = 15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -253,10 +455,11 @@ private fun BookCard(book: Book, open: () -> Unit, remove: () -> Unit) {
                 Text(listOf(book.format, progress, book.author).filter { it.isNotBlank() }.joinToString("  ·  "),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (folder != null) Text(folder, style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onClick = remove, modifier = Modifier.testTag("delete_" + book.id)) {
-                Glyph(Symbol.BIN, stringResource(R.string.remove), MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            if (selected == null) ItemActions(book.title, book.id, enabled, R.string.move_to, R.string.remove, move, remove)
+            else Checkbox(selected, onCheckedChange = null, modifier = Modifier.padding(14.dp))
         }
     }
 }

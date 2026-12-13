@@ -11,14 +11,37 @@ package com.jldaii.akstory.core.model
  * @property offset 滚动模式为已滚过的像素，分页模式以负数记录段内字符位置。
  * @property cover 本地封面路径，没有内嵌图片时为空。
  * @property progress 书架上显示的阅读百分比。
+ * @property folderId 所在书架文件夹，未归类时为空。
  */
 data class Book(
     val id: String, val title: String, val author: String, val format: String, val count: Int,
-    val index: Int, val offset: Int, val cover: String?, val progress: Int,
+    val index: Int, val offset: Int, val cover: String?, val progress: Int, val folderId: Long? = null,
 ) {
     /** PDF 和漫画保持原图排版。 */
     val fixed: Boolean get() = format == "PDF" || format == "CBZ"
 }
+
+/**
+ * 书架内的逻辑文件夹，独立于系统文件位置。
+ * @property id 持久化编号，重命名时保持不变。
+ * @property name 书架上的显示名称。
+ */
+data class BookFolder(val id: Long, val name: String)
+
+/**
+ * 单次目录导入的进度和最终结果，只有成功入库的图书计入新增数量。
+ * @property name 所选目录的显示名称。
+ * @property folderId 实际写入的书架文件夹，未新增图书时可为空。
+ * @property added 新增的图书数。
+ * @property duplicates 已有副本的文件数，保留原来的归类。
+ * @property skipped 格式不支持的文件数。
+ * @property failed 无法读取的目录或无法导入的图书数。
+ * @property failures 前几个失败项的显示名称，便于用户排查文件。
+ */
+data class FolderImport(
+    val name: String, val folderId: Long? = null, val added: Int = 0, val duplicates: Int = 0,
+    val skipped: Int = 0, val failed: Int = 0, val failures: List<String> = emptyList(),
+)
 
 /** 导入后只保留受支持的结构，不执行书内脚本或外部链接。 */
 enum class PartKind { TEXT, HEADING, IMAGE, PDF, CONTINUATION }

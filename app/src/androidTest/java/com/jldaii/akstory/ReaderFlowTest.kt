@@ -2,6 +2,7 @@ package com.jldaii.akstory
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -25,6 +26,54 @@ class ReaderFlowTest {
     private fun menu() {
         node("book_content").performTouchInput { click(center) }
         node("book_search").assertExists()
+    }
+
+    /** 通过显示名称找到刚刚持久化的分组，不假定数据库自增编号从一开始。 */
+    private fun folder(name: String): SemanticsNodeInteraction {
+        compose.waitUntil(8_000) { compose.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onNodeWithText(name)
+    }
+
+    /** 在阅读页依次验证新建并移入、返回根目录和再次移入，始终保留当前页和书签。 */
+    private fun organizeWhileReading() {
+        node("reader_move").performClick()
+        node("move_new").performClick()
+        node("folder_name").performTextInput("Travel")
+        node("confirm_folder").performClick()
+        node("reader_move").performClick()
+        folder("Travel").assertIsNotEnabled()
+        node("move_root").performClick()
+        node("reader_move").performClick()
+        node("move_root").assertIsNotEnabled()
+        folder("Travel").performClick()
+        node("leaf_0").assertExists()
+        node("toggle_mark").assertIsOn()
+    }
+
+    /** 书架可多选移动、重命名和解散文件夹，移出最后一本书后原文件夹仍然存在。 */
+    private fun organizeFromShelf() {
+        folder("Travel").performClick()
+        node("select_books").performClick()
+        node("select_all").performClick()
+        node("move_selected").performClick()
+        node("move_new").performClick()
+        node("folder_name").performTextInput("travel")
+        node("confirm_folder").assertIsNotEnabled()
+        node("folder_name").performTextReplacement("Stories")
+        node("confirm_folder").performClick()
+        node("folder_back").performClick()
+        folder("Travel").assertExists()
+        val tag = folder("Stories").fetchSemanticsNode().config[SemanticsProperties.TestTag]
+        node("more_" + tag).performClick()
+        node("edit_" + tag).performClick()
+        node("folder_name").performTextReplacement("Island stories")
+        node("confirm_folder").performClick()
+        folder("Island stories").assertExists()
+        node("more_" + tag).performClick()
+        node("delete_" + tag).performClick()
+        node("confirm_dissolve").performClick()
+        node("select_books").assertExists()
+        compose.onNodeWithText("Island stories").assertDoesNotExist()
     }
 
     /** 阅读者可以单页前进返回、保留书签、检索整本正文，并在重建后继续阅读。 */
@@ -84,8 +133,10 @@ class ReaderFlowTest {
         node("mode_CURL").performClick()
         node("leaf_0").assertExists()
         menu()
+        organizeWhileReading()
         node("reader_back").performClick()
         node("shelf").assertExists()
+        organizeFromShelf()
         node("reading_articles").performClick()
         node("articles").assertExists()
     }
