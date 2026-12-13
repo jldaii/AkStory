@@ -64,8 +64,13 @@ internal fun Atmosphere(scene: WeatherScene, modifier: Modifier, seconds: State<
         val glow = if (scene.day) sun else Color(0xFFBDD7FF)
         val halo = Brush.radialGradient(0f to glow, .12f to glow.copy(.72f), .32f to glow.copy(.19f),
             1f to glow.copy(0f), center = focus, radius = radius * 9)
-        val veil = Brush.verticalGradient(0f to Color(0x330A1933), .12f to Color(0x140A1933),
-            .40f to Color(0x1F11223D), 1f to Color(0x35091D37))
+        // 日间亮云和太阳会经过白色的状态栏、城市标题和左上角按钮，在文字区域加深遮罩。
+        val veil = Brush.verticalGradient(
+            0f to lerp(Color(0x330A1933), Color(0x820A1933), light),
+            .12f to lerp(Color(0x140A1933), Color(0x6B0A1933), light),
+            .31f to lerp(Color(0x1B11223D), Color(0x4511223D), light),
+            .50f to Color(0x2211223D), 1f to Color(0x35091D37),
+        )
         val cloudSpeed = (.005f + scene.wind * .024f) * (if (scene.drift < 0) -1 else 1)
         val shafts = Brush.horizontalGradient(0f to Color.Transparent, .35f to Color(0x12E0F2FF),
             .68f to Color(0x09F4F8FF), 1f to Color.Transparent, endX = w * .18f)

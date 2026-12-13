@@ -1,5 +1,6 @@
 package com.jldaii.akstory.feature.dashboard
 
+import android.content.res.ColorStateList
 import android.graphics.PointF
 import android.widget.ImageView
 import androidx.compose.animation.core.LinearEasing
@@ -17,7 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -27,7 +28,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.custom.animator.PointFEvaluator
 import com.custom.views.*
 import androidx.compose.ui.viewinterop.AndroidViewBinding
-import androidx.compose.ui.graphics.toArgb
 import androidx.core.widget.doAfterTextChanged
 import com.jldaii.akstory.feature.dashboard.databinding.DemoLabelBinding
 import com.jldaii.akstory.core.architecture.StateViewModel
@@ -116,7 +116,7 @@ private fun Preview(id: DemoId) {
     }
     Column(Modifier.fillMaxWidth().padding(20.dp)) {
         Box(Modifier.fillMaxWidth().height(328.dp).clip(RoundedCornerShape(24.dp))
-            .background(if (id == DemoId.LABEL) MaterialTheme.colorScheme.surface else Color(0xFFFAFAFF)).testTag("preview_$id"), contentAlignment = Alignment.Center) {
+            .background(MaterialTheme.colorScheme.surface).testTag("preview_$id"), contentAlignment = Alignment.Center) {
             Drawing(id, slider.value)
         }
         if (animated) {
@@ -143,6 +143,7 @@ internal fun slideFraction(t: Float): Float = when {
 @Composable
 private fun Drawing(id: DemoId, t: Float) {
     val frame = Modifier.fillMaxSize()
+    val ink = MaterialTheme.colorScheme.onSurface.toArgb()
     when (id) {
         DemoId.FLIP -> AndroidView({ CameraPageTurningAnmView(it, null) }, frame) {
             it.bottomFlip = 30 + 30 * (3 * t).coerceIn(0f, 1f)
@@ -155,12 +156,18 @@ private fun Drawing(id: DemoId, t: Float) {
             BoxWithConstraints(frame) {
                 val start = PointF(constraints.maxWidth * .15f, constraints.maxHeight * .15f)
                 val end = PointF(constraints.maxWidth * .85f, constraints.maxHeight * .85f)
-                AndroidView({ PointFView(it, null) }, frame) { it.point = evaluator.evaluate(t, start, end) }
+                AndroidView({ PointFView(it, null) }, frame) {
+                    it.drawingColor = ink
+                    it.point = evaluator.evaluate(t, start, end)
+                }
             }
         }
-        DemoId.PROVINCE -> AndroidView({ ProvinceView(it, null) }, frame) { it.seek(t) }
+        DemoId.PROVINCE -> AndroidView({ ProvinceView(it, null) }, frame) {
+            it.drawingColor = ink
+            it.seek(t)
+        }
         DemoId.GRID -> AndroidView({ DrawableView(it, null) }, frame)
-        DemoId.GAUGE -> AndroidView({ DashboardView(it, null) }, frame)
+        DemoId.GAUGE -> AndroidView({ DashboardView(it, null) }, frame) { it.drawingColor = ink }
         DemoId.PIE -> AndroidView({ PieView(it, null) }, frame)
         DemoId.BLEND -> AndroidView({ XfermodeView(it, null) }, frame)
         DemoId.LABEL -> FloatingLabel()
@@ -189,6 +196,8 @@ private fun FloatingLabel() {
     ) {
         root.setTextColor(colors.onSurface.toArgb())
         root.setHintTextColor(colors.onSurfaceVariant.toArgb())
+        root.backgroundTintList = ColorStateList.valueOf(colors.primary.toArgb())
+        root.highlightColor = colors.primary.copy(alpha = .28f).toArgb()
         root.paintLabel.color = colors.primary.toArgb()
         root.invalidate()
     }

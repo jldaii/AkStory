@@ -40,18 +40,19 @@ import java.io.File
 fun ReadingRoute(open: (String) -> Unit, articles: @Composable () -> Unit) {
     var shelf by rememberSaveable { mutableStateOf(true) }
     val holder = rememberSaveableStateHolder()
+    val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(top = 10.dp).align(Alignment.CenterHorizontally).clip(CircleShape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(.07f)).padding(4.dp).selectableGroup()) {
+            .background(colors.onSurface.copy(.07f)).padding(4.dp).selectableGroup()) {
             listOf(true, false).forEach { books ->
                 val active = shelf == books
-                Box(Modifier.clip(CircleShape).background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent)
+                Box(Modifier.clip(CircleShape).background(if (active) colors.primaryContainer else Color.Transparent)
                     .selectable(active, role = Role.Tab, onClick = { shelf = books })
                     .testTag(if (books) "reading_books" else "reading_articles")
                     .heightIn(min = 40.dp).padding(horizontal = 25.dp), contentAlignment = Alignment.Center) {
                     Text(stringResource(if (books) R.string.shelf else R.string.articles),
                         style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        color = if (active) colors.onPrimaryContainer else colors.onSurfaceVariant)
                 }
             }
         }
@@ -355,23 +356,28 @@ internal fun BookError(reason: BookProblem, dismiss: () -> Unit) {
 /** 内置试读只在用户点选后加入书架。 */
 @Composable
 private fun EmptyShelf(pick: () -> Unit, directory: () -> Unit, enabled: Boolean, sample: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.background.luminance() < .5f
+    val accent = if (dark) colors.primary else Color(0xFF254C47)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
-            Image(painterResource(R.drawable.paper_hills), null, Modifier.matchParentSize(), contentScale = ContentScale.FillBounds)
+            Image(painterResource(if (dark) R.drawable.paper_stars else R.drawable.paper_hills),
+                null, Modifier.matchParentSize(), alignment = Alignment.BottomCenter,
+                contentScale = if (dark) ContentScale.Crop else ContentScale.FillBounds)
             Column(Modifier.padding(horizontal = 22.dp, vertical = 24.dp).padding(bottom = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Glyph(Symbol.BOOK, tint = Color(0xFF355451))
+                Glyph(Symbol.BOOK, tint = if (dark) colors.onSurface else Color(0xFF355451))
                 Text(stringResource(R.string.add_title), style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold, color = Color(0xFF203B39))
+                    fontWeight = FontWeight.Bold, color = if (dark) colors.onSurface else Color(0xFF203B39))
                 Text(stringResource(R.string.add_note), style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF385855), lineHeight = 22.sp)
+                    color = if (dark) colors.onSurfaceVariant else Color(0xFF385855), lineHeight = 22.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(pick, enabled = enabled, colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF254C47), contentColor = Color.White)) {
+                        containerColor = accent, contentColor = colors.onPrimary)) {
                         Text(stringResource(R.string.import_book))
                     }
                     TextButton(directory, Modifier.testTag("empty_import_folder"), enabled = enabled,
-                        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF254C47))) {
+                        colors = ButtonDefaults.textButtonColors(contentColor = accent)) {
                         FolderIcon()
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.import_folder))

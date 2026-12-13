@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.core.view.WindowCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -26,6 +27,16 @@ class ReaderFlowTest {
     private fun menu() {
         node("book_content").performTouchInput { click(center) }
         node("book_search").assertExists()
+    }
+
+    /** 读取实际窗口标记，确保状态栏图标在切换纸张后立即反转，无需退出阅读器。 */
+    private fun assertPaperBars(dark: Boolean) {
+        compose.waitUntil("Status bar on paper (dark=$dark)", 5_000) {
+            compose.runOnIdle {
+                val window = compose.activity.window
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars == !dark
+            }
+        }
     }
 
     /** 通过显示名称找到刚刚持久化的分组，不假定数据库自增编号从一开始。 */
@@ -117,9 +128,14 @@ class ReaderFlowTest {
         menu()
         node("toggle_mark").assertIsOn()
         node("panel_STYLE").performClick()
+        node("papers").performScrollToNode(hasTestTag("paper_DARK"))
+        node("paper_DARK").performClick()
+        node("paper_DARK").assertIsSelected()
+        assertPaperBars(dark = true)
         node("papers").performScrollToNode(hasTestTag("paper_HILLS"))
         node("paper_HILLS").performClick()
         node("paper_HILLS").assertIsSelected()
+        assertPaperBars(dark = false)
         node("reset_layout").performClick()
         node("papers").performScrollToNode(hasTestTag("paper_CREAM"))
         node("paper_CREAM").assertIsSelected()

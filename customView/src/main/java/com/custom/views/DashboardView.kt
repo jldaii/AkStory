@@ -3,10 +3,9 @@ package com.custom.views
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
-import android.view.View
 import com.custom.dp
 
-class DashboardView(context: Context?, attrs: AttributeSet?) : View(context, attrs) {
+class DashboardView(context: Context?, attrs: AttributeSet?) : SingleColorView(context, attrs) {
     /** 圆形主体的设计半径，单位为像素。 */
     val RADIUS = 150f.dp
 
@@ -21,9 +20,6 @@ class DashboardView(context: Context?, attrs: AttributeSet?) : View(context, att
 
     /** 刻度指向圆心的长度。 */
     val DASH_LENGTH = 10f.dp
-
-    /** 复用的抗锯齿画笔，避免每帧分配对象。 */
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     /** 沿表盘圆弧重复绘制的矩形刻度模板。 */
     private val dash = Path()

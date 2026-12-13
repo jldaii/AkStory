@@ -5,19 +5,19 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.AttributeSet
-import android.view.View
 import com.custom.dp
 
 /** 显示资源列表中的地名，长名称按实际可用宽度缩小。 */
-class ProvinceView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
+class ProvinceView(context: Context, attrs: AttributeSet?) : SingleColorView(context, attrs) {
     /** 每次创建时读取当前语言的行政区名称，顺序由资源数组决定。 */
     private val names = resources.getStringArray(R.array.province_names).toList()
 
     /** 当前语言对应的离散估值器。 */
     private val evaluator = ProvinceEvaluator(names)
 
-    /** 居中对齐的复用画笔，字号在绘制前按文本宽度调整。 */
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    init {
+        paint.textAlign = Paint.Align.CENTER
+    }
 
     /** 显示中的名称，只在名称变化后请求重绘。 */
     var province = names.first()

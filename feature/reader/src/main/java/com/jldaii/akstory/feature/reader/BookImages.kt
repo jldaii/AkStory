@@ -78,9 +78,10 @@ internal fun PageImage(part: BookPart, index: Int, model: ReaderViewModel, paged
         val bitmap = result?.getOrNull()
         when {
             result == null -> Box(Modifier.fillMaxWidth().aspectRatio(.75f), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = LocalContentColor.current)
             }
-            bitmap == null -> TextButton({ retry++ }, Modifier.heightIn(min = 92.dp)) {
+            bitmap == null -> TextButton({ retry++ }, Modifier.heightIn(min = 92.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) {
                 Text(stringResource(R.string.load_image_failed))
             }
             else -> {

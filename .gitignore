@@ -15,3 +15,10 @@ build/
 .externalNativeBuild
 .cxx
 local.properties
+
+# 本机发布签名配置与私钥库
+keystore.properties
+*.keystore
+*.jks
+*.p12
+*.pfx

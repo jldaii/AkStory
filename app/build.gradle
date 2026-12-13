@@ -1,3 +1,5 @@
+import com.android.build.api.variant.SigningConfigInfo
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose)
@@ -25,6 +27,51 @@ android {
             minifyEnabled = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+// 仅有本地配置时启用正式签名，公开仓库的全新检出仍可构建调试包和未签名发布包。
+def signingFile = rootProject.file('keystore.properties')
+if (signingFile.isFile()) {
+    def signing = new Properties()
+    signingFile.withReader('UTF-8') { signing.load(it) }
+
+    // 密钥库随项目目录一起移动，无需配置本机用户目录或磁盘路径。
+    def keystore = rootProject.file(signing.getProperty('storeFile', '').trim() ?: '.')
+    def alias = signing.getProperty('keyAlias', '').trim()
+    def keyStoreType = signing.getProperty('storeType', 'PKCS12').trim()
+    def service = signing.getProperty('keychainService', '').trim()
+
+    // 通过 Provider 延迟读取密码，普通调试构建无需访问钥匙串。
+    def password = providers.environmentVariable('AKSTORY_SIGNING_PASSWORD')
+    if (service && alias && System.getProperty('os.name').startsWith('Mac')) {
+        def keychain = providers.exec {
+            commandLine 'security', 'find-generic-password', '-s', service, '-a', alias, '-w'
+            ignoreExitValue = true
+        }
+        password = password.orElse(keychain.standardOutput.asText.map { it.stripTrailing() })
+    }
+
+    // 向 Android Studio 和 signingReport 提供具名配置，密钥库和私钥共用同一密码。
+    android.buildTypes.release.signingConfig = android.signingConfigs.create('release') {
+        storeFile = keystore
+        keyAlias = alias
+        storeType = keyStoreType
+        enableV2Signing = true
+        enableV3Signing = true
+    }
+
+    // 本地配置存在但密钥不可用时，阻止生成可能被误发的未签名包。
+    androidComponents.onVariants(androidComponents.selector().withBuildType('release')) { variant ->
+        variant.signingConfig.from(password.orElse('').map { secret ->
+            if (!keystore.isFile() || !alias || !keyStoreType) {
+                throw new GradleException('请检查 keystore.properties 中的密钥库路径、格式和别名。')
+            }
+            if (!secret) {
+                throw new GradleException('无法读取发布密码，请检查 macOS 钥匙串或设置 AKSTORY_SIGNING_PASSWORD。')
+            }
+            new SigningConfigInfo(keystore, secret, alias, secret, keyStoreType)
+        })
     }
 }
 

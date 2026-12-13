@@ -123,6 +123,7 @@ private fun Reader(book: Book, state: ReaderState, model: ReaderViewModel, back:
     val paged = style.mode != PageMode.SCROLL
     val dark = style.paper.base.luminance() < .4f
     val ink = if (dark) Color(0xFFE9ECF3) else Color(0xFF2E3942)
+    val ribbon = if (dark) Color(0xFFFFA172) else Color(0xFFA94418)
     SideEffect { bars(dark) }
 
     /** 记录可恢复的首字符，分页时不会把文本位置误当作像素距离。 */
@@ -166,15 +167,15 @@ private fun Reader(book: Book, state: ReaderState, model: ReaderViewModel, back:
         (!paged || it.position.offset.coerceAtMost(0) == -character) }
     val chapter = if (state.parts[index].kind == PartKind.HEADING) null
         else state.chapters.lastOrNull { it <= index }?.let { state.parts[it].value }
-    Box(Modifier.fillMaxSize().testTag("reader")) {
-        if (paged) {
-            PageBook(state, model, Cursor(anchor, character), style, font, hit,
-                change = { jump(it.index, -it.char) }, menu = { controls = !controls }, atEnd = { ended = it })
-        } else {
-            Paper(style.paper, style.photoFile, Modifier.matchParentSize())
-            ScrollBook(list, state, model, style, font, hit) { controls = !controls }
-        }
-        CompositionLocalProvider(LocalContentColor provides ink) {
+    CompositionLocalProvider(LocalContentColor provides ink) {
+        Box(Modifier.fillMaxSize().testTag("reader")) {
+            if (paged) {
+                PageBook(state, model, Cursor(anchor, character), style, font, hit,
+                    change = { jump(it.index, -it.char) }, menu = { controls = !controls }, atEnd = { ended = it })
+            } else {
+                Paper(style.paper, style.photoFile, Modifier.matchParentSize())
+                ScrollBook(list, state, model, style, font, hit) { controls = !controls }
+            }
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 if (controls) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -197,15 +198,15 @@ private fun Reader(book: Book, state: ReaderState, model: ReaderViewModel, back:
                         }, modifier = Modifier.testTag("toggle_mark")) {
                             Icon(painterResource(if (bookmark == null) R.drawable.bookmark else R.drawable.marked),
                                 stringResource(if (bookmark == null) R.string.add_mark else R.string.remove_mark),
-                                tint = if (bookmark == null) ink else Color(0xFFDB7945))
+                                tint = if (bookmark == null) ink else ribbon)
                         }
                     }
                 } else Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 22.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(chapter ?: book.title, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, color = ink.copy(.68f))
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, color = ink.copy(.85f))
                     if (bookmark != null) Icon(painterResource(R.drawable.marked), stringResource(R.string.bookmarks),
-                        tint = Color(0xFFDB7945), modifier = Modifier.size(19.dp))
+                        tint = ribbon, modifier = Modifier.size(19.dp))
                     if (hit != null) IconButton({ hit = null }, Modifier.testTag("clear_hit")) {
                         Glyph(Symbol.CLEAR, stringResource(R.string.exit_find))
                     }
@@ -215,10 +216,10 @@ private fun Reader(book: Book, state: ReaderState, model: ReaderViewModel, back:
                     Row(Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 22.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         if (paged && !controls && anchor == 0 && character == 0)
-                            Text(stringResource(R.string.hint), style = MaterialTheme.typography.labelSmall, color = ink.copy(.62f))
+                            Text(stringResource(R.string.hint), style = MaterialTheme.typography.labelSmall, color = ink.copy(.82f))
                         Spacer(Modifier.weight(1f))
                         Text(stringResource(R.string.progress, progress), Modifier.testTag("read_percent"),
-                            style = MaterialTheme.typography.labelMedium, color = ink.copy(.80f))
+                            style = MaterialTheme.typography.labelMedium, color = ink.copy(.90f))
                     }
                 }
             }

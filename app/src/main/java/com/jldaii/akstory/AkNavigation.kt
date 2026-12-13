@@ -91,12 +91,14 @@ internal fun AkNavigation(onSystemBars: (Boolean?) -> Unit) {
     val current = stack.last()
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     val weather = current == Tab.WEATHER
-    var readerDark by remember { mutableStateOf<Boolean?>(null) }
-    SideEffect { onSystemBars(when {
+    var readerDark by remember(current) { mutableStateOf<Boolean?>(null) }
+    // 在组合阶段读取纸张明暗，切换纸张时即使没有导航操作也会更新系统栏。
+    val darkBarsBackground = when {
         weather -> true
         current is ReadBook -> readerDark
         else -> null
-    }) }
+    }
+    SideEffect { onSystemBars(darkBarsBackground) }
     val back: () -> Unit = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     val push: (NavKey) -> Unit = { route -> if (stack.last() != route) stack.add(route) }
     val showBar = current is Tab && !(weather && fullscreen)
@@ -165,13 +167,12 @@ private fun GlassNavigation(current: Tab, backdrop: GlassBackdrop, modifier: Mod
     val stretch by animateFloatAsState(if (drag != null) 1.09f else 1f, label = "lens")
     val tint = when {
         weather -> Color.White
-        dark -> Color(0xFFBBB8FF)
+        dark -> Color(0xFFE5E1FF)
         else -> MaterialTheme.colorScheme.primary
     }
     val shade = if (dark) Color.White.copy(.85f) else Color(0xFF383A50)
     val fill = if (dark) Color.White else Color(0xFF77779D)
-    val lens = Brush.verticalGradient(listOf(fill.copy(if (dark) .31f else .20f),
-        fill.copy(if (dark) .17f else .10f)))
+    val lens = Brush.verticalGradient(listOf(fill.copy(.20f), fill.copy(.10f)))
     Box(modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
         .padding(horizontal = 18.dp, vertical = 10.dp).widthIn(max = 480.dp).fillMaxWidth()
         .height(68.dp).glassCapsule(backdrop, dark, weather).padding(5.dp)

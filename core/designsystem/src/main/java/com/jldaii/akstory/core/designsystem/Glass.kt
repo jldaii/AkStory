@@ -114,8 +114,8 @@ fun Modifier.glassCapsule(backdrop: GlassBackdrop, dark: Boolean, weather: Boole
             }
             val opacity = when {
                 pane == null -> if (weather) .79f else .92f
-                weather -> .40f
-                dark -> .68f
+                weather -> .60f
+                dark -> .83f
                 else -> .72f
             }
             val shine = Brush.verticalGradient(0f to Color.White.copy(.24f), .14f to Color.White.copy(.09f),

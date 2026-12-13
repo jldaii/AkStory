@@ -3,6 +3,7 @@ package com.jldaii.akstory.core.designsystem
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import com.jldaii.akstory.core.model.LocalizedText
@@ -30,8 +31,10 @@ private val night = darkColorScheme(
     primaryContainer = Color(0xFF403B73),
     onPrimaryContainer = Color(0xFFE8E5FF),
     background = Color(0xFF10101A),
+    onBackground = Color(0xFFF2F2FA),
     surface = Color(0xFF202031),
     surfaceContainer = Color(0xFF202031),
+    onSurface = Color(0xFFF2F2FA),
     onSurfaceVariant = Color(0xFFC4C4DB),
     outlineVariant = Color(0xFF42425A),
 )
@@ -40,10 +43,13 @@ private val night = darkColorScheme(
 @Composable
 fun ThemeMode.isDark() = this == ThemeMode.DARK || (this == ThemeMode.SYSTEM && isSystemInDarkTheme())
 
-/** 所有业务页面共用同一套 Material 颜色与排版。 */
+/** 为直接绘制在页面底色上的标题、正文和图标提供前景色，卡片、天气和阅读纸张可在局部覆盖。 */
 @Composable
 fun AkTheme(dark: Boolean, content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) night else day, content = content)
+    val colors = if (dark) night else day
+    MaterialTheme(colorScheme = colors) {
+        CompositionLocalProvider(LocalContentColor provides colors.onBackground, content = content)
+    }
 }
 
 /** 读取当前 Activity 的语言配置，切换语言时重新解析同一条数据。 */

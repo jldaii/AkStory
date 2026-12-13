@@ -155,4 +155,16 @@ cd AkStory
 | `./gradlew :core:books:testDebugUnitTest :feature:reader:testDebugUnitTest` | 验证导入、编码、文档顺序、手势阈值和跨段检索。 |
 | `./gradlew :app:connectedDebugAndroidTest` | 运行[应用交互测试](app/src/androidTest/java/com/jldaii/akstory/AkStoryFlowTest.kt)。 |
 | `./gradlew :core:database:connectedDebugAndroidTest` | 运行[数据库设备测试](core/database/src/androidTest)。 |
-| `./gradlew :app:assembleRelease` | 构建未签名的 Release APK，发布前需要配置签名。 |
+| `./gradlew :app:assembleRelease` | 构建 Release APK。配置[发布签名](#发布签名)后，安装包位于 `app/build/outputs/apk/release/app-release.apk`。 |
+| `./gradlew :app:bundleRelease` | 构建应用包，使用同一份发布签名配置，输出到 `app/build/outputs/bundle/release/app-release.aab`。 |
+| `./gradlew :app:signingReport` | 查看各构建类型的密钥库、别名和证书指纹。 |
+
+### 发布签名
+
+发布配置使用相对项目根目录的路径。已配置的项目直接执行 `./gradlew :app:assembleRelease` 即可。
+
+1. 将原有的 PKCS12 密钥库放在项目内的 `signing/akstory-release.p12`。换电脑时需要安全迁移原密钥库和密码，保留原签名才能覆盖安装已有正式版。
+2. 将根目录的 [keystore.properties.example](keystore.properties.example) 复制为 `keystore.properties`，确认 `storeFile`、`storeType` 和 `keyAlias` 与实际密钥库一致。
+3. 密钥库与私钥使用同一密码。构建时优先读取环境变量 `AKSTORY_SIGNING_PASSWORD`。在 macOS 上未设置该变量时，自动从钥匙串读取，服务名对应 `keychainService`，账户名对应 `keyAlias`。在 CI 中通过密钥管理功能注入环境变量，避免把密码写进项目。
+
+本地配置和私钥库已由 Git 忽略。可用[公开证书](signing/akstory-release.pem)核对发布签名。全新检出没有 `keystore.properties` 时，Debug 照常使用调试签名，Release APK 为 `app-release-unsigned.apk`。已有配置但缺少密钥或密码时，Release 构建会报错。

@@ -75,7 +75,7 @@ private fun Filters(state: HomeState, action: (HomeAction) -> Unit, motion: () -
     val focus = LocalFocusManager.current
     Column {
         Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.home_title), Modifier.weight(1f),
+            Text(stringResource(R.string.home_title), Modifier.weight(1f).testTag("lab_title"),
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             TextButton(onClick = motion, modifier = Modifier.testTag("motion")) {
                 Glyph(Symbol.FLASK)

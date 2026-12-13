@@ -1,10 +1,14 @@
 package com.jldaii.akstory
 
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +26,71 @@ class AkStoryFlowTest {
     /** 等待异步导航、首次目录初始化或语言切换完成。 */
     private fun waitFor(tag: String) {
         compose.waitUntil(15_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** 从标题或返回键的留白处采样底色，要求至少八个笔画像素与背景的对比度达到 4.5 倍。 */
+    private fun Bitmap.hasReadableInk(bounds: Rect, dark: Boolean): Boolean {
+        val w = bounds.width.toInt()
+        val h = bounds.height.toInt()
+        if (w == 0 || h == 0) return false
+        val pixels = IntArray(w * h)
+        getPixels(pixels, 0, w, bounds.left.toInt(), bounds.top.toInt(), w, h)
+        val background = Color.luminance(pixels[(h / 16) * w + w / 16])
+        if ((dark && background > .1f) || (!dark && background < .8f)) return false
+        var count = 0
+        for (pixel in pixels) {
+            val ink = Color.luminance(pixel)
+            val contrast = (maxOf(ink, background) + .05f) / (minOf(ink, background) + .05f)
+            if (contrast >= 4.5f && ++count >= 8) return true
+        }
+        return false
+    }
+
+    /** 截取已合成的应用画面，覆盖 API 24 以及 Compose 外的原生控件，等待主题动画结束。 */
+    private fun assertContrast(dark: Boolean, vararg tags: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        for (tag in tags) {
+            waitFor(tag)
+            compose.waitUntil("Contrast of $tag (dark=$dark)", 5_000) {
+                val bounds = node(tag).fetchSemanticsNode().boundsInWindow
+                val image = automation.takeScreenshot() ?: return@waitUntil false
+                try {
+                    !bounds.isEmpty && image.hasReadableInk(bounds, dark)
+                } finally {
+                    image.recycle()
+                }
+            }
+        }
+    }
+
+    /** 在系统主题不变时切换应用外观，验证通用标题栏、独立标题和原生画笔均跟随当前外观。 */
+    @Test
+    fun headersAndNativeTextFollowAppearance() {
+        node("tab_ME").performClick()
+        node("open_settings").performClick()
+        node("theme_slider").performTouchInput { swipeLeft() }
+        assertContrast(false, "page_title", "back")
+        node("theme_slider").performTouchInput { swipe(Offset(width * .1f, centerY), center) }
+        assertContrast(true, "page_title", "back")
+        node("info_PRIVACY").performScrollTo().performClick()
+        waitFor("topic_PRIVACY")
+        assertContrast(true, "page_title", "back")
+        node("back").performClick()
+        waitFor("theme_slider")
+        node("back").performClick()
+        assertContrast(true, "page_title")
+        node("tab_READ").performClick()
+        assertContrast(true, "shelf_title")
+        node("tab_LAB").performClick()
+        assertContrast(true, "lab_title")
+        node("gallery").performScrollToNode(hasTestTag("demo_PROVINCE"))
+        node("demo_PROVINCE").performClick()
+        waitFor("preview_PROVINCE")
+        assertContrast(true, "page_title", "back", "preview_PROVINCE")
+        node("back").performClick()
+        node("tab_ME").performClick()
+        node("open_settings").performClick()
+        node("theme_slider").performTouchInput { swipeRight() }
     }
 
     /** 从主页面进入设置，选择实际的应用语言。 */
