@@ -28,7 +28,11 @@
     <string name="info_attribution">Open-Meteo supplies weather forecasts and air quality estimates from the Copernicus Atmosphere Monitoring Service (CAMS ENSEMBLE). Air quality uses the US AQI scale. Location search uses GeoNames. The app converts units and draws charts in the city’s time zone.</string>
     <string name="info_astro">Astronomical calculations</string>
     <string name="info_astro_note">The app uses the selected coordinates and time zone locally to estimate moon phases, moonrise, moonset and civil twilight. Sunrise and sunset come from the forecast.</string>
-    <string name="info_reader">Reading</string>
+    <string name="info_reader">Articles</string>
+    <string name="info_books">Local books</string>
+    <string name="info_book_source">Books, fonts and background images come from files you select. The sample story and three illustrations are bundled. The reader does not fetch external images or run scripts embedded in books.</string>
+    <string name="info_book_tech">jsoup parses HTML and XML. commonmark-java handles Markdown. An isolated process renders PDF pages. Android 15 and later can search embedded PDF text. Text recognition for images is unavailable.</string>
+    <string name="info_book_data">Only selected files are read. No shared storage permission is required. Local copies, reading positions, bookmarks and custom assets are excluded from system backup. Full-text search runs on this device. Removing a book deletes the copy, progress and bookmarks while keeping the original file.</string>
     <string name="info_articles">WanAndroid supplies public article summaries. Opening or scrolling the feed requests the corresponding page number. Saving an article is local. Opening an article sends its link to your browser, where the publisher’s privacy practices apply.</string>
     <string name="info_lab">View lab</string>
     <string name="info_catalog">The demo gallery and illustrations are bundled with the app. In builds with a custom server, manual refresh downloads catalog.json and may load covers from the URLs it supplies. The gallery search is local.</string>

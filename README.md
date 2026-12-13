@@ -1,6 +1,6 @@
 # AkStory
 
-AkStory 是一款用 Kotlin 和 Jetpack Compose 开发的 Android 应用。你可以查看不同城市的天气，收藏技术文章，也可以在实验室里拖动时间轴，观察自定义 View 的绘制过程。
+AkStory 是一款用 Kotlin 和 Jetpack Compose 开发的 Android 应用。你可以查看不同城市的天气，离线读书，收藏技术文章，也可以在实验室里拖动时间轴，观察自定义 View 的绘制过程。
 
 支持 Android 7.0 及以上版本，提供简体中文和英文界面。手动选择城市即可查看天气，无需登录或授予定位权限。
 
@@ -23,11 +23,29 @@ AkStory 是一款用 Kotlin 和 Jetpack Compose 开发的 Android 应用。你�
 | 对比不同日期 | 点小时、日期或指标卡展开详情，切换日期和指标，沿曲线拖动读取逐时数值。虚线表示今天已过去的时段，断点表示缺测。 |
 | 查看日照和月相 | 日照卡显示下一次日出或日落，详情可比较每天的日照时长。月相卡提供照明比例、月出月落和下次满月时间。 |
 
-### 阅读、实验室与设置
+### 本地书架
+
+从底部「阅读」进入书架，点加号选择文件。空书架提供一篇三章试读短文，点开即可体验翻页、检索和书签。书架按最近阅读时间排序，再次打开会回到上次读到的位置。重复导入同一文件会打开已有副本。
+
+| 格式 | 阅读方式 |
+| --- | --- |
+| EPUB 2/3、FB2、DOCX | 按正文顺序重新排版，保留可识别的章节标题和常见内嵌图片。复杂表格、样式和固定版式可能简化。 |
+| TXT、Markdown、HTML | TXT 支持 UTF-8、带字节序标记的 UTF-16 和 GBK / GB18030。网页按静态正文显示，外部图片和脚本不会加载。 |
+| MOBI、AZW、AZW3 | 支持未加密且使用原始或 PalmDOC 压缩的线性正文。暂不支持 HUFF/CDIC 压缩、KFX 和 DRM 保护，复杂 Kindle 排版可能简化。 |
+| PDF、CBZ | 保持原页面，双击图片打开放大视图，支持双指缩放和平移。CBZ 按图片文件名的自然顺序排列。 |
+
+- **翻页** 轻点右侧前进一页，轻点左侧返回。拖动时纸面跟随手指卷起，拖回原处可取消。轻点中央打开菜单，在「翻页」中切换仿真、平移和上下滚动。底部仅显示只读百分比。
+- **全文搜索** 打开菜单后点右上角放大镜，输入关键词，点结果跳到原文并高亮。Android 15 及以上支持搜索 PDF 文字层。扫描件和图片漫画暂不支持文字识别。
+- **书签** 点右上角书签图标记录当前位置。底部「书签」可按摘录定位或删除，「目录」可跳转章节或指定页。
+- **排版** 调整字体、字号、行距、边距和文字颜色，或导入 TTF、OTF 字体。阅读背景包含素白、暖纸、豆绿、夜读，以及远山、潮汐和星夜三张插画，也可选自己的照片。
+
+单本文件上限 256 MB，自选字体或背景上限 32 MB。为控制内存，正文、单章与解压后的插图另有[处理上限](core/books/src/main/java/com/jldaii/akstory/core/books/BookDecoder.kt)。密码保护的文件需换用可直接读取的版本。
+
+### 技术文章、实验室与设置
 
 点按底部玻璃导航栏的图标，或拖动选中区域并松手，即可切换页面。
 
-- **阅读** 收录玩 Android 的技术文章。滑到列表底部自动加载下一页，失败时可以重试。收藏保存在本地，刷新列表后依然保留。点文章可在浏览器中打开原文。
+- **阅读 → 技术文章** 收录玩 Android 的技术文章。滑到列表底部自动加载下一页，失败时可以重试。收藏保存在本地，刷新列表后依然保留。点文章可在浏览器中打开原文。
 - **实验室** 内置 10 个交互演示，包括折纸翻页、图片缩放、浮动标签和刻度仪表。支持中英文搜索和收藏，还可以拖动时间轴逐帧观察动画。
 - **我的** 可查看演示统计和更新记录，也可手动刷新目录。进入「设置」，拖动日月滑块切换浅色、深色或自动主题。自动模式跟随系统外观，应用语言可选跟随系统、简体中文或 English。
 
@@ -65,6 +83,7 @@ cd AkStory
 | --- | --- |
 | [`:app`](app) | 组装应用、[导航路由](app/src/main/java/com/jldaii/akstory/AkNavigation.kt)、主题、语言和后台任务工厂。 |
 | [`:feature:weather`](feature/weather)、[`:feature:articles`](feature/articles) | 多城市天气、预报详情、文章分页与收藏。 |
+| [`:feature:reader`](feature/reader)、[`:core:books`](core/books) | 阅读界面、分页与翻页手势、全文搜索，以及独立的格式解析和 PDF 隔离渲染。 |
 | [`:feature:home`](feature/home)、[`:feature:dashboard`](feature/dashboard) | 实验室目录、演示详情和动画时间轴。 |
 | [`:feature:notifications`](feature/notifications)、[`:feature:profile`](feature/profile) | 实验室更新记录、个人页、设置与关于页面。 |
 | [`:core:architecture`](core/architecture)、[`:core:designsystem`](core/designsystem) | 状态管理、生命周期订阅、Material 3 主题、玻璃效果、图标和 Coil 图片加载。 |
@@ -75,6 +94,8 @@ cd AkStory
 | [`:customView`](customView) | 独立的自绘 View、Drawable 和动画估值器。 |
 
 ### 界面实现
+
+- **分页与卷页** [分页器](feature/reader/src/main/java/com/jldaii/akstory/feature/reader/PageLayout.kt)按字体和视口测量可见行，以段落和字符偏移定位。[翻页动画](feature/reader/src/main/java/com/jldaii/akstory/feature/reader/PaperTurn.kt)复用页面图层，按纸面弯曲程度绘制正面、纸背与投影。
 
 - **天气动效** [天空与云层](feature/weather/src/main/java/com/jldaii/akstory/feature/weather/Atmosphere.kt)随[城市当地时间](feature/weather/src/main/java/com/jldaii/akstory/feature/weather/SolarTime.kt)和日出日落变化。[雨雪粒子](feature/weather/src/main/java/com/jldaii/akstory/feature/weather/Precipitation.kt)与[卡片水花](feature/weather/src/main/java/com/jldaii/akstory/feature/weather/WeatherGlass.kt)共用动画时钟，风向决定雨线倾角。切到后台后暂停动画。
 - **玻璃导航** [公共玻璃组件](core/designsystem/src/main/java/com/jldaii/akstory/core/designsystem/Glass.kt)在 Android 12 及以上模糊背后的内容，Android 13 及以上使用 AGSL 绘制边缘折射。Android 7 至 11 使用半透明渐变、高光与阴影。
@@ -99,6 +120,7 @@ cd AkStory
 | 城市和天气 | [城市检索](https://open-meteo.com/en/docs/geocoding-api)基于 [GeoNames](https://www.geonames.org/)。输入至少两个字符后发送关键词和语言。[Open-Meteo 预报](https://open-meteo.com/en/docs)使用所选城市的坐标，时间按当地时区显示。 |
 | 空气质量 | [Open-Meteo 空气质量接口](https://open-meteo.com/en/docs/air-quality-api)提供哥白尼大气监测服务（CAMS ENSEMBLE）的模型估算，页面采用美国 AQI 标准。 |
 | 日月与温度 | 日出日落取自预报。[commons-suncalc](https://shredzone.org/maven/commons-suncalc/) 在设备上估算月相、月出月落和民用曙暮光。平均高低温按本次预报期内的逐日数据计算。 |
+| 本地图书 | 通过系统文件选择器读取用户选定的文件。图书副本、书签、阅读进度和自选素材保存在不参与系统备份的应用私有目录。全文搜索在设备上完成。移除图书会删除副本、进度和书签，原始文件保留。 |
 | 技术文章 | [玩 Android](https://www.wanandroid.com/blog/show/2) 提供文章列表，应用保存摘要和收藏。切换界面语言后，原文保留来源语言。 |
 | 实验室 | [双语目录](data/src/main/assets/catalog.json)和演示随应用提供，支持离线搜索和体验。 |
 
@@ -125,6 +147,7 @@ cd AkStory
 | --- | --- |
 | `./gradlew checkProject` | 按[项目规则](gradle/verification.gradle)检查模块依赖方向、中英文资源键、格式化参数和数组长度。 |
 | `./gradlew test lint` | 运行本地单元测试和 Android Lint。 |
+| `./gradlew :core:books:testDebugUnitTest :feature:reader:testDebugUnitTest` | 验证导入、编码、文档顺序、手势阈值和跨段检索。 |
 | `./gradlew :app:connectedDebugAndroidTest` | 运行[应用交互测试](app/src/androidTest/java/com/jldaii/akstory/AkStoryFlowTest.kt)。 |
 | `./gradlew :core:database:connectedDebugAndroidTest` | 运行[数据库设备测试](core/database/src/androidTest)。 |
 | `./gradlew :app:assembleRelease` | 构建未签名的 Release APK，发布前需要配置签名。 |

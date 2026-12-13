@@ -30,4 +30,5 @@ include ':core:common', ':core:model', ':core:architecture', ':core:designsystem
 include ':core:network', ':core:database', ':core:datastore'
 include ':feature:home', ':feature:dashboard', ':feature:notifications', ':feature:profile'
 include ':customView'
-include ':feature:weather', ':feature:articles'
+include ':feature:weather', ':feature:articles', ':feature:reader'
+include ':core:books'

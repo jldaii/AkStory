@@ -1,0 +1,17 @@
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+apply from: rootProject.file('gradle/android.gradle')
+
+android {
+    namespace = 'com.jldaii.akstory.core.books'
+    buildFeatures.aidl = true
+}
+
+dependencies {
+    implementation project(':core:model')
+    implementation libs.jsoup
+    implementation libs.commonmark
+    implementation libs.coroutines.android
+}

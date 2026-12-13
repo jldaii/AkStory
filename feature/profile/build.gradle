@@ -22,6 +22,7 @@ android {
             OKHTTP: libs.versions.okhttp.get(), COIL: libs.versions.coil.get(),
             JSON: libs.serialization.json.get().version, WORK: libs.work.get().version,
             SUNCALC: libs.suncalc.get().version,
+            JSOUP: libs.jsoup.get().version, COMMONMARK: libs.commonmark.get().version,
         ]
         spec.each { key, value -> buildConfigField 'String', "LIB_${key}", '"' + value + '"' }
     }

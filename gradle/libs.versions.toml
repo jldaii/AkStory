@@ -28,7 +28,9 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 room = { id = "androidx.room3", version.ref = "room" }
 
 [libraries]
-desugar = { module = "com.android.tools:desugar_jdk_libs", version = "2.1.5" }
+desugar = { module = "com.android.tools:desugar_jdk_libs_nio", version = "2.1.5" }
+jsoup = { module = "org.jsoup:jsoup", version = "1.24.1" }
+commonmark = { module = "org.commonmark:commonmark", version = "0.33.0" }
 suncalc = { module = "org.shredzone.commons:commons-suncalc", version = "3.11" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version = "1.19.1" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version = "1.8.0" }

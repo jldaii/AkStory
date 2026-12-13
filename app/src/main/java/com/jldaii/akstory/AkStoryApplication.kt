@@ -23,6 +23,7 @@ class AkStoryApplication : Application(), Configuration.Provider {
     /** 在 Hilt 完成应用注入后启动离线目录初始化。 */
     override fun onCreate() {
         super.onCreate()
-        scheduler.initialize()
+        // PDF 隔离进程没有应用目录访问权，只执行页面解码。
+        if (android.os.Process.myUid() == applicationInfo.uid) scheduler.initialize()
     }
 }

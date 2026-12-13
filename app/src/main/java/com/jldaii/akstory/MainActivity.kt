@@ -41,10 +41,10 @@ class MainActivity : AppCompatActivity() {
             val mode by model.theme.collectAsStateWithLifecycle()
             val dark = mode.isDark()
             AkTheme(dark) {
-                AkNavigation { weather ->
+                AkNavigation { darkBackground ->
                     WindowCompat.getInsetsController(window, window.decorView).apply {
-                        isAppearanceLightStatusBars = !dark && !weather
-                        isAppearanceLightNavigationBars = !dark && !weather
+                        isAppearanceLightStatusBars = !(darkBackground ?: dark)
+                        isAppearanceLightNavigationBars = !(darkBackground ?: dark)
                     }
                 }
             }

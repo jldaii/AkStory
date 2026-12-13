@@ -77,6 +77,7 @@ private fun Sources() {
         WebLink(stringResource(R.string.info_geo), "https://www.geonames.org/")
         WebLink(stringResource(R.string.info_cc), "https://creativecommons.org/licenses/by/4.0/")
     }
+    Section(stringResource(R.string.info_books), R.string.info_book_source)
     Section(stringResource(R.string.info_reader), R.string.info_articles) {
         WebLink(stringResource(R.string.info_wan), "https://www.wanandroid.com/blog/show/2")
     }
@@ -97,6 +98,11 @@ private fun Technology() {
     }
     Section(stringResource(R.string.info_tech_data), R.string.info_tech_data_note,
         "Room ${BuildConfig.LIB_ROOM} · DataStore ${BuildConfig.LIB_DATASTORE} · Paging ${BuildConfig.LIB_PAGING}")
+    Section(stringResource(R.string.info_books), R.string.info_book_tech,
+        "jsoup ${BuildConfig.LIB_JSOUP} · commonmark-java ${BuildConfig.LIB_COMMONMARK} · PdfRenderer") {
+        WebLink("jsoup", "https://jsoup.org/")
+        WebLink("commonmark-java", "https://github.com/commonmark/commonmark-java")
+    }
     Section(stringResource(R.string.info_tech_net), R.string.info_tech_net_note,
         "Retrofit ${BuildConfig.LIB_RETROFIT} · OkHttp ${BuildConfig.LIB_OKHTTP} · " +
             "Kotlin Serialization ${BuildConfig.LIB_JSON} · Coil ${BuildConfig.LIB_COIL}") {
@@ -121,6 +127,7 @@ private fun Permissions() {
     Section(stringResource(R.string.info_jobs), R.string.info_job_permissions)
     Section(stringResource(R.string.info_internal), R.string.info_receiver)
     Section(stringResource(R.string.info_local), R.string.info_storage)
+    Section(stringResource(R.string.info_books), R.string.info_book_data)
     Section(stringResource(R.string.info_controls), R.string.info_choices)
 }
 

@@ -2,6 +2,8 @@ package com.jldaii.akstory.data
 
 import android.content.Context
 import com.jldaii.akstory.core.database.CatalogDatabase
+import com.jldaii.akstory.core.database.BookDatabase
+import com.jldaii.akstory.core.datastore.ReaderPreferences
 import com.jldaii.akstory.core.datastore.UserPreferences
 import com.jldaii.akstory.core.model.ThemeMode
 import com.jldaii.akstory.core.network.NetworkClient
@@ -22,6 +24,12 @@ internal object DataModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context) = CatalogDatabase.open(context)
+
+    /** 本地书架不依赖网络，数据库与应用级文件目录共用同一生命周期。 */
+    @Provides
+    @Singleton
+    fun books(@ApplicationContext context: Context): BookRepository =
+        LocalBooks(context, BookDatabase.open(context).books(), ReaderPreferences(context))
 
     /** 各服务都允许服务端增加未知字段。 */
     @Provides

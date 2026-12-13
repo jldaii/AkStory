@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- 只接收应用传入的只读文件描述符，不继承宿主的网络或文件访问权限。 -->
+        <service
+            android:name=".PdfService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":book_pdf" />
+    </application>
+</manifest>

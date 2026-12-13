@@ -35,6 +35,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.jldaii.akstory.core.designsystem.*
 import com.jldaii.akstory.core.model.DemoId
 import com.jldaii.akstory.feature.articles.ArticlesRoute
+import com.jldaii.akstory.feature.reader.ReadingRoute
+import com.jldaii.akstory.feature.reader.ReaderRoute
 import com.jldaii.akstory.feature.dashboard.DemoRoute
 import com.jldaii.akstory.feature.dashboard.MotionRoute
 import com.jldaii.akstory.feature.home.HomeRoute
@@ -62,6 +64,10 @@ private data class Info(val topic: String) : NavKey
 @Serializable
 private data class Preview(val id: String) : NavKey
 
+/** @property id 本地图书的内容指纹，返回栈不保存路径或正文。 */
+@Serializable
+private data class ReadBook(val id: String) : NavKey
+
 /**
  * 为底部栏提供显示资源，避免业务模块相互引用。
  * @property tab 对应的顶层路由。
@@ -80,17 +86,22 @@ private val destinations = listOf(
 
 /** 单个标签在返回栈中至多出现一次，选中已访问的标签时移到栈顶。 */
 @Composable
-internal fun AkNavigation(onWeather: (Boolean) -> Unit) {
+internal fun AkNavigation(onSystemBars: (Boolean?) -> Unit) {
     val stack = rememberNavBackStack(Tab.WEATHER)
     val current = stack.last()
     var fullscreen by rememberSaveable { mutableStateOf(false) }
     val weather = current == Tab.WEATHER
-    SideEffect { onWeather(weather) }
+    var readerDark by remember { mutableStateOf<Boolean?>(null) }
+    SideEffect { onSystemBars(when {
+        weather -> true
+        current is ReadBook -> readerDark
+        else -> null
+    }) }
     val back: () -> Unit = { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     val push: (NavKey) -> Unit = { route -> if (stack.last() != route) stack.add(route) }
     val showBar = current is Tab && !(weather && fullscreen)
     val background = rememberGlassBackdrop(showBar)
-    val contentInsets = if (weather) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets
+    val contentInsets = if (weather || current is ReadBook) WindowInsets(0) else ScaffoldDefaults.contentWindowInsets
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CompositionLocalProvider(LocalDockInset provides if (showBar) 88.dp else 0.dp) {
             NavDisplay(
@@ -105,7 +116,7 @@ internal fun AkNavigation(onWeather: (Boolean) -> Unit) {
                     entry<Tab> { tab ->
                         when (tab) {
                             Tab.WEATHER -> WeatherRoute(fullscreen, { fullscreen = !fullscreen })
-                            Tab.READ -> ArticlesRoute()
+                            Tab.READ -> ReadingRoute(open = { push(ReadBook(it)) }) { ArticlesRoute() }
                             Tab.LAB -> HomeRoute(open = { push(Preview(it.name)) }, motion = { push(Detail.MOTION) })
                             Tab.ME -> ProfileRoute(
                                 openSettings = { push(Detail.SETTINGS) }, openUpdates = { push(Detail.UPDATES) },
@@ -121,6 +132,7 @@ internal fun AkNavigation(onWeather: (Boolean) -> Unit) {
                     }
                     entry<Info> { route -> InfoRoute(InfoTopic.valueOf(route.topic), back) }
                     entry<Preview> { route -> DemoRoute(DemoId.valueOf(route.id), back) }
+                    entry<ReadBook> { route -> ReaderRoute(route.id, back, { readerDark = it }) }
                 },
             )
         }
